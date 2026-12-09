@@ -1,0 +1,122 @@
+{
+  "meta": {
+    "title": "Trung's Notes — Tech & Security",
+    "description": "Ghi chú về kỹ thuật phần mềm và bảo mật: những thứ mình học được, thử nghiệm và làm hỏng."
+  },
+  "nav": {
+    "posts": "Bài viết",
+    "tags": "Thẻ",
+    "about": "Giới thiệu",
+    "search": "Tìm kiếm",
+    "signIn": "Đăng nhập GitHub",
+    "signOut": "Đăng xuất",
+    "dashboard": "Quản trị",
+    "menu": "Mở menu",
+    "closeMenu": "Đóng menu"
+  },
+  "home": {
+    "greeting": "Xin chào, mình là Trung.",
+    "intro": "Mình viết về kỹ thuật phần mềm và bảo mật — những thứ mình học được, thử nghiệm, và đôi khi làm hỏng.",
+    "featured": "Nổi bật",
+    "latest": "Bài mới",
+    "allPosts": "Tất cả bài viết",
+    "readMore": "Đọc tiếp",
+    "empty": "Chưa có bài viết nào. Quay lại sau nhé!"
+  },
+  "post": {
+    "minRead": "{minutes} phút đọc",
+    "published": "Đăng ngày {date}",
+    "updated": "Cập nhật {date}",
+    "toc": "Mục lục",
+    "share": "Chia sẻ",
+    "copyLink": "Sao chép liên kết",
+    "copied": "Đã sao chép liên kết",
+    "onThisPage": "Trong bài này",
+    "related": "Bài liên quan",
+    "previous": "Bài trước",
+    "next": "Bài sau",
+    "comments": "Bình luận",
+    "backToPosts": "Tất cả bài viết",
+    "views": "{count} lượt xem",
+    "by": "bởi {name}",
+    "language": "Ngôn ngữ",
+    "copyCode": "Sao chép code",
+    "codeCopied": "Đã sao chép"
+  },
+  "comments": {
+    "count": "{count} bình luận",
+    "empty": "Chưa có bình luận. Hãy là người đầu tiên!",
+    "signIn": "Đăng nhập GitHub",
+    "signInPrompt": "Đăng nhập bằng GitHub để bình luận — bình luận của bạn hiện ngay lập tức.",
+    "anonymousPrompt": "Hoặc bình luận ẩn danh (sẽ chờ admin duyệt).",
+    "name": "Tên",
+    "namePlaceholder": "Tên của bạn",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "emailNote": "Email không hiển thị công khai.",
+    "body": "Nội dung",
+    "bodyPlaceholder": "Nói gì đó đi...",
+    "submit": "Gửi bình luận",
+    "submitting": "Đang gửi...",
+    "pending": "Cảm ơn bạn! Bình luận đang chờ duyệt.",
+    "posted": "Đã đăng bình luận.",
+    "error": "Có lỗi xảy ra. Thử lại nhé.",
+    "rateLimited": "Bạn bình luận hơi nhanh. Thử lại sau một lúc.",
+    "reply": "Trả lời",
+    "replyPlaceholder": "Viết trả lời...",
+    "cancel": "Hủy",
+    "authorBadge": "Tác giả",
+    "writeAs": "Bình luận với tư cách {name}",
+    "signInToReply": "Đăng nhập GitHub để trả lời"
+  },
+  "search": {
+    "title": "Tìm kiếm",
+    "placeholder": "Tìm trong các bài viết...",
+    "button": "Tìm",
+    "results": "{count} kết quả cho “{query}”",
+    "noResults": "Không tìm thấy kết quả cho “{query}”.",
+    "hint": "Tìm theo tiêu đề, mô tả hoặc nội dung. Gõ không dấu vẫn tìm được."
+  },
+  "tags": {
+    "title": "Thẻ",
+    "subtitle": "Các chủ đề mình viết.",
+    "postsTagged": "Bài viết với thẻ “{tag}”",
+    "empty": "Chưa có bài nào.",
+    "backToTags": "Tất cả thẻ"
+  },
+  "about": {
+    "title": "Về mình",
+    "p1": "Mình là Trung — kỹ sư phần mềm, thích đào sâu vào hệ thống, hạ tầng và bảo mật.",
+    "p2": "Blog này là nơi mình ghi lại những gì học được: từ những đoạn code nhỏ đến các bài phân tích bảo mật, và cả những lần mọi thứ đổ vỡ.",
+    "p3": "Nếu bạn muốn trao đổi, hãy để lại bình luận hoặc mở issue trên GitHub.",
+    "thisBlog": "Về blog này",
+    "stack": "Next.js · Supabase · Vercel"
+  },
+  "footer": {
+    "rights": "© {year} Trung's Notes",
+    "rss": "RSS",
+    "builtWith": "Chạy trên Next.js & Supabase"
+  },
+  "theme": {
+    "toggle": "Đổi giao diện",
+    "light": "Sáng",
+    "dark": "Tối",
+    "system": "Theo hệ thống"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang",
+    "description": "Trang bạn tìm không tồn tại hoặc đã bị dời đi.",
+    "home": "Về trang chủ"
+  },
+  "common": {
+    "loading": "Đang tải...",
+    "error": "Đã có lỗi xảy ra",
+    "retry": "Thử lại",
+    "back": "Quay lại",
+    "page": "Trang {page}",
+    "previousPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "all": "Tất cả",
+    "posts": "bài viết"
+  }
+}

@@ -1,36 +1,167 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Trung's Notes — Blog Tech & Security (VI/EN)
 
-## Getting Started
+Blog cá nhân song ngữ Việt/Anh về kỹ thuật phần mềm và bảo mật. Giao diện editorial tối giản, có trang quản trị, comment hai hình thức (GitHub / ẩn danh chờ duyệt), tìm kiếm tiếng Việt không dấu, RSS và dashboard thống kê.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, Turbopack, React Compiler) + TypeScript
+- **Tailwind CSS v4** + `@tailwindcss/typography`, next-themes (dark mode)
+- **Supabase**: Postgres + Auth (GitHub OAuth) + Storage + Row Level Security
+- **next-intl** (vi / en), **react-markdown** + **Shiki** (syntax highlight), **feed** (RSS)
+- Deploy: **Vercel**
+
+## Yêu cầu
+
+- Node.js 20+ (đã test với Node 26)
+- npm
+- Tài khoản Supabase + GitHub
+
+## Cài đặt local
+
+### 1. Cài dependencies
+
+```bash
+npm install
+```
+
+### 2. Tạo Supabase project
+
+1. Vào [supabase.com](https://supabase.com) → **New project**.
+2. Lấy `Project URL` và **publishable key** tại **Project Settings → API Keys**.
+3. Tạo `.env.local` (copy từ `.env.example`):
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+```
+
+> Chỉ dùng **publishable key**. Không bao giờ đặt `service_role` key trong biến `NEXT_PUBLIC_*` hay bất kỳ đâu phía client. Toàn bộ quyền hạn được kiểm soát bằng RLS.
+
+### 3. Chạy migrations + seed
+
+**Cách A — Supabase CLI (khuyến nghị):**
+
+```bash
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase db push --remote --include-seed --yes
+```
+
+`db push` áp dụng 3 migration trong `supabase/migrations/`; `--include-seed` chạy `supabase/seed.sql`.
+
+**Cách B — SQL Editor:** chạy lần lượt đúng thứ tự:
+
+1. `supabase/migrations/20261209000001_schema.sql` — bảng, trigger, RPC
+2. `supabase/migrations/20261209000002_rls.sql` — RLS + grants
+3. `supabase/migrations/20261209000003_storage.sql` — bucket `post-images`
+4. `supabase/seed.sql` — 3 bài viết mẫu song ngữ + comment + views
+
+### 4. Bật GitHub OAuth
+
+1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**
+   - Homepage URL: `http://localhost:3000`
+   - Authorization callback URL: `https://<project-ref>.supabase.co/auth/v1/callback`
+2. Copy **Client ID** và **Client Secret**.
+3. Supabase Dashboard → **Authentication → Providers → GitHub**: bật, dán Client ID/Secret.
+4. Supabase Dashboard → **Authentication → URL Configuration**
+   - Site URL: `http://localhost:3000`
+   - Redirect URLs: thêm `http://localhost:3000/**` (sau này thêm domain Vercel/production).
+5. Khuyến nghị bảo mật: tắt provider **Email** để chỉ đăng nhập qua GitHub (không có signup bằng mật khẩu).
+
+### 5. Chạy dev
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở `http://localhost:3000`. `/` tự chuyển về `/vi` (hoặc `/en` theo `Accept-Language`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 6. Cấp quyền admin
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Vào `http://localhost:3000/admin/login`, đăng nhập bằng GitHub (lần đầu sẽ tạo profile).
+2. Trong SQL Editor:
 
-## Learn More
+```sql
+select id, username, role from public.profiles;
+update public.profiles set role = 'admin' where username = '<github-username-cua-ban>';
+```
 
-To learn more about Next.js, take a look at the following resources:
+3. Đăng nhập lại → vào được `/admin`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tính năng
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Public**
+- Song ngữ VI/EN, chuyển ngôn ngữ giữ nguyên trang; bài có bản dịch mới hiện nút chuyển.
+- Trang chủ có bài nổi bật + danh sách; trang posts có lọc tag + phân trang; trang tags, about.
+- Bài viết: Markdown + GFM, syntax highlight Shiki (light/dark), TOC sticky + scrollspy, reading progress, copy code, share, related posts, prev/next, author box.
+- Tìm kiếm Postgres FTS có `unaccent` — gõ `bao mat` vẫn ra `bảo mật`.
+- Comment: GitHub login → hiện ngay; ẩn danh (tên + email) → chờ duyệt; reply 1 cấp; admin reply có badge "Tác giả".
+- RSS `/vi/rss.xml`, `/en/rss.xml`; sitemap, robots, hreflang, JSON-LD, OG image động (PNG) cho từng bài.
+- Dark mode, responsive, favicon `>_`.
 
-## Deploy on Vercel
+**Admin (`/admin`)**
+- Dashboard: bài published/draft, comment chờ duyệt, lượt xem 30 ngày; biểu đồ 14 ngày (SVG) + table view; bài viết gần đây; duyệt comment nhanh.
+- Bài viết: CRUD, tabs VI/EN, markdown editor có preview, upload/paste ảnh lên Storage, cover image, tags, draft/publish.
+- Comment: duyệt / spam / xóa, xem email ẩn danh (admin-only), reply tác giả.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Bảo mật
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **RLS trên mọi bảng**; public chỉ đọc dữ liệu `published` / `approved`.
+- Ghi bài viết, duyệt comment, upload ảnh: **chỉ admin** (kiểm tra lại ở RLS, không chỉ UI).
+- Email người comment ẩn danh nằm ở bảng `comment_contacts` **admin-only**, không bao giờ lộ qua API public.
+- Comment tạo qua RPC `security definer` duy nhất: validate + honeypot + **rate limit 5 comment/giờ/email**; ẩn danh luôn `pending`.
+- Không dùng service role key trong app; chỉ publishable key.
+- CSP nonce cho mọi response, HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy.
+- Validate input bằng zod ở server actions; chống open redirect ở `/auth/callback`; comment render dạng plain text (không HTML).
+- Storage: bucket public nhưng chỉ admin ghi, giới hạn 5MB và MIME ảnh (không cho SVG).
+- `profiles.role` không có policy update → user không thể tự nâng quyền.
+
+> Lưu ý: `NEXT_PUBLIC_*` key là công khai theo thiết kế. Bảo mật thật nằm ở RLS + server-side checks.
+
+## Deploy Vercel
+
+1. Push repo lên GitHub.
+2. Vercel → **Add New Project** → import repo.
+3. Thêm Environment Variables:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `NEXT_PUBLIC_SITE_URL` = domain thật (vd. `https://notes.example.com`)
+4. Deploy.
+5. Supabase → Authentication → URL Configuration:
+   - Site URL = domain thật
+   - Redirect URLs thêm `https://*.vercel.app/**` và `https://<domain>/**`
+6. Nếu đổi domain, cập nhật Homepage URL của GitHub OAuth App.
+
+## Scripts
+
+```bash
+npm run dev     # dev server
+npm run build   # production build
+npm run lint    # eslint
+npm start       # chạy bản build
+```
+
+## Cấu trúc
+
+```
+src/
+├── app/(site)/[locale]/...    # public site (vi/en)
+├── app/(admin)/admin/...      # admin (login + panel được guard)
+├── app/auth/callback/         # OAuth callback
+├── app/api/views/             # beacon đếm lượt xem
+├── actions/                   # server actions (posts, comments, auth)
+├── components/                # UI + admin
+├── lib/{supabase,queries,...} # data layer
+├── proxy.ts                   # Next 16 Proxy: locale + Supabase session + CSP nonce
+└── i18n/                      # next-intl routing/navigation/request
+supabase/migrations/*.sql      # schema, RLS, storage
+supabase/seed.sql              # dữ liệu mẫu
+messages/{vi,en}.json          # UI strings
+```
+
+## Ghi chú
+
+- Slug dùng chung cho cả VI/EN (một bài một URL slug, nội dung theo locale).
+- Bài có thể chỉ publish một ngôn ngữ; locale thiếu nội dung sẽ ẩn bài đó.
+- Next.js 16 dùng `proxy.ts` thay cho `middleware.ts`.
