@@ -6,9 +6,15 @@ import { Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { savePostAction } from "@/actions/admin-posts";
-import type { CategoryOption, Post, Visibility } from "@/lib/types";
+import type {
+  Attachment,
+  CategoryOption,
+  Post,
+  Visibility,
+} from "@/lib/types";
 import { slugify } from "@/lib/utils/slugify";
 import { cn } from "@/lib/utils/cn";
+import { AttachmentManager } from "./attachment-manager";
 import { ImageUploadButton } from "./image-upload";
 import { MarkdownEditor } from "./markdown-editor";
 
@@ -36,9 +42,13 @@ const labelClass = "mb-1.5 block text-xs font-medium text-muted";
 export function PostEditor({
   post,
   categories = [],
+  attachments = [],
+  r2Configured = false,
 }: {
   post?: Post;
   categories?: CategoryOption[];
+  attachments?: Attachment[];
+  r2Configured?: boolean;
 }) {
   const router = useRouter();
   const [locale, setLocale] = useState<EditorLocale>("vi");
@@ -83,6 +93,22 @@ export function PostEditor({
 
   const hasVi = Boolean(form.titleVi.trim() && form.contentVi.trim());
   const hasEn = Boolean(form.titleEn.trim() && form.contentEn.trim());
+
+  function appendMarkdown(snippet: string) {
+    if (locale === "vi") {
+      update({
+        contentVi: form.contentVi
+          ? `${form.contentVi}\n\n${snippet}`
+          : snippet,
+      });
+    } else {
+      update({
+        contentEn: form.contentEn
+          ? `${form.contentEn}\n\n${snippet}`
+          : snippet,
+      });
+    }
+  }
 
   async function save() {
     setError(null);
@@ -390,6 +416,27 @@ export function PostEditor({
             </label>
             <p className="mt-1.5 text-[11px] text-muted">
               Phân cách bằng dấu phẩy. Tối đa 12 thẻ.
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-border bg-card p-4">
+            <h2 className="text-xs font-semibold">Tệp đính kèm</h2>
+            {post?.id ? (
+              <div className="mt-2">
+                <AttachmentManager
+                  postId={post.id}
+                  attachments={attachments}
+                  r2Configured={r2Configured}
+                  onInsertMarkdown={appendMarkdown}
+                />
+              </div>
+            ) : (
+              <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                Lưu bài trước, sau đó mở lại để tải file đính kèm.
+              </p>
+            )}
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
+              File lưu trên Cloudflare R2 (private) — chỉ admin tải được.
             </p>
           </section>
 

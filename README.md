@@ -6,7 +6,8 @@ Blog cá nhân song ngữ Việt/Anh về kỹ thuật phần mềm và bảo m�
 
 - **Next.js 16** (App Router, Turbopack, React Compiler) + TypeScript
 - **Tailwind CSS v4** + `@tailwindcss/typography`, next-themes (dark mode)
-- **Supabase**: Postgres + Auth (GitHub OAuth) + Storage + Row Level Security
+- **Supabase**: Postgres + Auth (GitHub OAuth) + Row Level Security
+- **Cloudflare R2**: ảnh public (cover/inline) + file đính kèm private; upload qua presigned URL admin-only
 - **next-intl** (vi / en), **react-markdown** + **Shiki** (syntax highlight), **feed** (RSS)
 - Deploy: **Vercel**
 
@@ -57,7 +58,47 @@ npx supabase db push --remote --include-seed --yes
 3. `supabase/migrations/20261209000003_storage.sql` — bucket `post-images`
 4. `supabase/seed.sql` — 3 bài viết mẫu song ngữ + comment + views
 
-### 4. Bật GitHub OAuth
+### 4. Cấu hình Cloudflare R2 (ảnh + file archive)
+
+1. Cloudflare Dashboard → **R2** → tạo 2 bucket:
+   - `blog-public` — chứa ảnh cover/inline. Bật public access qua **custom domain** (khuyến nghị) hoặc `r2.dev` (chỉ dev).
+   - `blog-archive` — **private**, không bật public access (file đính kèm archive).
+2. R2 → **Manage R2 API Tokens** → Create token:
+   - Permissions: **Object Read & Write**
+   - Buckets: `blog-public` + `blog-archive`
+   - Lưu **Account ID**, **Access Key ID**, **Secret Access Key**.
+3. CORS cho **cả hai bucket** (Settings → CORS Policy):
+
+```json
+[
+  {
+    "AllowedOrigins": [
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "https://your-domain.com"
+    ],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "ExposeHeaders": ["ETag"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+4. Thêm vào `.env.local` (server-only, **không** dùng `NEXT_PUBLIC_`):
+
+```bash
+R2_ACCOUNT_ID=...
+R2_ACCESS_KEY_ID=...
+R2_SECRET_ACCESS_KEY=...
+R2_BUCKET=blog-archive
+R2_PUBLIC_BUCKET=blog-public
+R2_PUBLIC_BASE_URL=https://cdn.example.com
+```
+
+Ảnh trong bài dùng URL public của bucket `blog-public`; file đính kèm nằm ở bucket private và chỉ tải được qua `/api/files/:id` khi đăng nhập admin.
+
+### 5. Bật GitHub OAuth
 
 1. GitHub → **Settings → Developer settings → OAuth Apps → New OAuth App**
    - Homepage URL: `http://localhost:3000`
@@ -69,7 +110,7 @@ npx supabase db push --remote --include-seed --yes
    - Redirect URLs: thêm `http://localhost:3000/**` (sau này thêm domain Vercel/production).
 5. Khuyến nghị bảo mật: tắt provider **Email** để chỉ đăng nhập qua GitHub (không có signup bằng mật khẩu).
 
-### 5. Chạy dev
+### 6. Chạy dev
 
 ```bash
 npm run dev
@@ -77,7 +118,7 @@ npm run dev
 
 Mở `http://localhost:3000`. `/` tự chuyển về `/vi` (hoặc `/en` theo `Accept-Language`).
 
-### 6. Cấp quyền admin
+### 7. Cấp quyền admin
 
 1. Vào `http://localhost:3000/admin/login`, đăng nhập bằng GitHub (lần đầu sẽ tạo profile).
 2. Trong SQL Editor:
@@ -106,6 +147,7 @@ update public.profiles set role = 'admin' where username = '<github-username-cua
 - Dashboard: bài published/draft, comment chờ duyệt, lượt xem 30 ngày; biểu đồ 14 ngày (SVG) + table view; bài viết gần đây; duyệt comment nhanh.
 - Bài viết: CRUD, tabs VI/EN, markdown editor có preview, upload/paste ảnh lên Storage, cover image, tags, category, **public/private**, draft/publish.
 - **Danh mục**: cây folder, thêm/sửa/xóa/move, thứ tự, public/private; xóa folder sẽ đưa bài về "Chưa phân loại" (xóa cha sẽ xóa cả cây con).
+- **File đính kèm**: upload nhiều file lên R2 private, chèn link/ảnh vào Markdown, tải/xóa; tìm kiếm + lọc bài (kể cả private/draft) và **export JSON backup**.
 - Comment: duyệt / spam / xóa, xem email ẩn danh (admin-only), reply tác giả.
 
 ## Bảo mật
@@ -119,7 +161,7 @@ update public.profiles set role = 'admin' where username = '<github-username-cua
 - Không dùng service role key trong app; chỉ publishable key.
 - CSP nonce cho mọi response, HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy.
 - Validate input bằng zod ở server actions; chống open redirect ở `/auth/callback`; comment render dạng plain text (không HTML).
-- Storage: bucket public nhưng chỉ admin ghi, giới hạn 5MB và MIME ảnh (không cho SVG).
+- **R2**: credentials server-only; presigned upload chỉ cấp cho admin; bucket archive **private**; tải file qua route check admin (404 với khách); chặn MIME nguy hiểm (HTML/SVG/JS), ảnh public giới hạn 15MB, file archive 200MB.
 - `profiles.role` không có policy update → user không thể tự nâng quyền.
 
 > Lưu ý: `NEXT_PUBLIC_*` key là công khai theo thiết kế. Bảo mật thật nằm ở RLS + server-side checks.
@@ -132,6 +174,7 @@ update public.profiles set role = 'admin' where username = '<github-username-cua
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `NEXT_PUBLIC_SITE_URL` = domain thật (vd. `https://notes.example.com`)
+   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BUCKET`, `R2_PUBLIC_BASE_URL`
 4. Deploy.
 5. Supabase → Authentication → URL Configuration:
    - Site URL = domain thật
@@ -160,7 +203,7 @@ src/
 ├── lib/{supabase,queries,...} # data layer
 ├── proxy.ts                   # Next 16 Proxy: locale + Supabase session + CSP nonce
 └── i18n/                      # next-intl routing/navigation/request
-supabase/migrations/*.sql      # schema, RLS, storage, categories, private visibility
+supabase/migrations/*.sql      # schema, RLS, storage, categories, private visibility, attachments
 supabase/seed.sql              # dữ liệu mẫu (optional, đừng chạy nếu muốn site trống)
 messages/{vi,en}.json          # UI strings
 ```

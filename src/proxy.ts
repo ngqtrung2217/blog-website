@@ -38,14 +38,28 @@ function detectLocale(request: NextRequest): string {
 }
 
 function buildCsp(nonce: string, isDev: boolean): string {
+  const r2Endpoint = "https://*.r2.cloudflarestorage.com";
+
+  let publicMediaOrigin = "";
+  try {
+    const publicBase = process.env.R2_PUBLIC_BASE_URL;
+    if (publicBase) publicMediaOrigin = new URL(publicBase).origin;
+  } catch {
+    publicMediaOrigin = "";
+  }
+
+  const mediaSources = [r2Endpoint, publicMediaOrigin]
+    .filter(Boolean)
+    .join(" ");
+
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // Shiki emits inline style attributes → unsafe-inline is required here.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob: https://*.supabase.co https://avatars.githubusercontent.com",
+    `img-src 'self' data: blob: https://*.supabase.co https://avatars.githubusercontent.com ${mediaSources}`,
     "font-src 'self' data:",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co ${mediaSources}${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
     "media-src 'self'",
     "worker-src 'self' blob:",
     "object-src 'none'",

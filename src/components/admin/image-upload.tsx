@@ -2,10 +2,9 @@
 
 import { ImagePlus } from "lucide-react";
 import { useRef, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils/cn";
 
-const MAX_SIZE = 5 * 1024 * 1024;
+const MAX_SIZE = 15 * 1024 * 1024;
 const ALLOWED_TYPES = [
   "image/jpeg",
   "image/png",
@@ -14,33 +13,64 @@ const ALLOWED_TYPES = [
   "image/avif",
 ];
 
+/**
+ * Upload a public blog image to the R2 public bucket via an admin-only
+ * presigned URL. Returns the public CDN URL to store in the post.
+ */
 export async function uploadPostImage(file: File): Promise<string> {
   if (!ALLOWED_TYPES.includes(file.type)) {
     throw new Error("Định dạng ảnh không hỗ trợ (jpg, png, webp, gif, avif).");
   }
   if (file.size > MAX_SIZE) {
-    throw new Error("Ảnh tối đa 5MB.");
+    throw new Error("Ảnh tối đa 15MB.");
   }
 
-  const supabase = createClient();
-  const rawExt = file.name.split(".").pop()?.toLowerCase() ?? "png";
-  const ext = rawExt.replace(/[^a-z0-9]/g, "").slice(0, 5) || "png";
-  const path = `posts/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${ext}`;
-
-  const { error } = await supabase.storage
-    .from("post-images")
-    .upload(path, file, {
-      cacheControl: "31536000",
+  const presignResponse = await fetch("/api/admin/files/presign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      scope: "public",
+      fileName: file.name,
       contentType: file.type,
-      upsert: false,
-    });
+      size: file.size,
+    }),
+  });
 
-  if (error) {
-    throw new Error("Upload thất bại. Kiểm tra quyền admin rồi thử lại.");
+  if (!presignResponse.ok) {
+    const payload = (await presignResponse.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+
+    if (payload?.error === "r2_public_not_configured") {
+      throw new Error(
+        "Chưa cấu hình R2 public bucket (R2_PUBLIC_BUCKET / R2_PUBLIC_BASE_URL).",
+      );
+    }
+    throw new Error("Không tạo được URL upload.");
   }
 
-  const { data } = supabase.storage.from("post-images").getPublicUrl(path);
-  return data.publicUrl;
+  const { url, publicUrl } = (await presignResponse.json()) as {
+    url: string;
+    publicUrl?: string;
+  };
+
+  if (!publicUrl) {
+    throw new Error("Thiếu public URL cho ảnh.");
+  }
+
+  const upload = await fetch(url, {
+    method: "PUT",
+    headers: { "Content-Type": file.type },
+    body: file,
+  });
+
+  if (!upload.ok) {
+    throw new Error(
+      "Upload R2 thất bại. Kiểm tra CORS của bucket public.",
+    );
+  }
+
+  return publicUrl;
 }
 
 export function ImageUploadButton({

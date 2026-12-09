@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { deleteR2Object } from "@/lib/r2";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils/slugify";
 import { postInputSchema } from "@/lib/validation";
@@ -146,8 +147,22 @@ export async function deletePostAction(
     .eq("id", id)
     .maybeSingle();
 
+  const { data: files } = await supabase
+    .from("attachments")
+    .select("storage_key")
+    .eq("post_id", id);
+
   const { error } = await supabase.from("posts").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
+
+  // Best-effort cleanup of R2 objects (DB rows cascade with the post).
+  for (const file of (files as { storage_key: string }[] | null) ?? []) {
+    try {
+      await deleteR2Object(file.storage_key);
+    } catch {
+      // Leftover objects are harmless and can be cleaned from R2.
+    }
+  }
 
   if (post) revalidatePublic((post as { slug: string }).slug);
   return { ok: true };

@@ -54,6 +54,26 @@ export const moderateCommentSchema = z.object({
   status: z.enum(["pending", "approved", "spam"]),
 });
 
+export const presignUploadSchema = z.object({
+  scope: z.enum(["public", "archive"]).default("archive"),
+  fileName: z.string().trim().min(1).max(200),
+  contentType: z.string().trim().min(3).max(150),
+  size: z.number().int().positive().max(209_715_200),
+});
+
+export const registerAttachmentSchema = z.object({
+  postId: z.string().uuid(),
+  storageKey: z
+    .string()
+    .regex(
+      /^archive\/[0-9]{4}\/[0-9]{2}\/[0-9a-f-]{36}\.[a-z0-9]{1,8}$/,
+      "invalid_key",
+    ),
+  fileName: z.string().trim().min(1).max(200),
+  mimeType: z.string().trim().min(3).max(150),
+  size: z.number().int().nonnegative().max(209_715_200),
+});
+
 export const viewInputSchema = z.object({
   postId: z.string().uuid(),
   locale: z.enum(["vi", "en"]),

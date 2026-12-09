@@ -55,6 +55,17 @@ export interface CommentThread extends Comment {
   replies: Comment[];
 }
 
+export interface Attachment {
+  id: string;
+  post_id: string;
+  storage_key: string;
+  file_name: string;
+  mime_type: string;
+  size_bytes: number;
+  created_by: string | null;
+  created_at: string;
+}
+
 export interface Profile {
   id: string;
   username: string | null;

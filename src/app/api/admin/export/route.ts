@@ -13,7 +13,8 @@ export async function GET() {
 
   const supabase = await createClient();
 
-  const [posts, categories, comments, contacts, views] = await Promise.all([
+  const [posts, categories, comments, contacts, views, attachments] =
+    await Promise.all([
     supabase.from("posts").select("*").order("created_at", { ascending: true }),
     supabase
       .from("categories")
@@ -31,6 +32,7 @@ export async function GET() {
     supabase
       .from("post_views")
       .select("post_id, view_date, locale, count"),
+    supabase.from("attachments").select("*"),
   ]);
 
   const payload = {
@@ -40,6 +42,7 @@ export async function GET() {
     comments: comments.data ?? [],
     comment_contacts: contacts.data ?? [],
     post_views: views.data ?? [],
+    attachments: attachments.data ?? [],
   };
 
   const filename = `blog-backup-${new Date().toISOString().slice(0, 10)}.json`;

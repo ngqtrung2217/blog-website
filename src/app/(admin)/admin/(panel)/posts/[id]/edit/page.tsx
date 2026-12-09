@@ -2,8 +2,10 @@ import { notFound } from "next/navigation";
 import { PostEditor } from "@/components/admin/post-editor";
 import { requireAdmin } from "@/lib/auth";
 import { toCategoryOptions } from "@/lib/category-tree";
+import { getAttachmentsForPost } from "@/lib/queries/attachments";
 import { getCategoryTree } from "@/lib/queries/categories";
 import { getPostById } from "@/lib/queries/posts";
+import { isR2Configured } from "@/lib/r2";
 
 export const metadata = {
   title: "Sửa bài viết",
@@ -22,10 +24,19 @@ export default async function EditPostPage({
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const [post, tree] = await Promise.all([getPostById(id), getCategoryTree()]);
+  const [post, tree, attachments] = await Promise.all([
+    getPostById(id),
+    getCategoryTree(),
+    getAttachmentsForPost(id),
+  ]);
   if (!post) notFound();
 
   return (
-    <PostEditor post={post} categories={toCategoryOptions(tree)} />
+    <PostEditor
+      post={post}
+      categories={toCategoryOptions(tree)}
+      attachments={attachments}
+      r2Configured={isR2Configured()}
+    />
   );
 }
