@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { Locale, Post } from "@/lib/types";
+import type { Locale, Post, PostStatus, Visibility } from "@/lib/types";
+import { normalizeText } from "@/lib/utils/search";
 
 export const POSTS_PER_PAGE = 10;
 
@@ -294,12 +295,39 @@ export async function getPostById(id: string): Promise<Post | null> {
   return (data as Post | null) ?? null;
 }
 
-export async function getAdminPosts(): Promise<Post[]> {
+export async function getAdminPosts(options?: {
+  q?: string;
+  status?: PostStatus;
+  visibility?: Visibility;
+}): Promise<Post[]> {
   const supabase = await createClient();
-  const { data } = await supabase
+
+  let query = supabase
     .from("posts")
     .select("*")
     .order("updated_at", { ascending: false });
 
-  return (data as Post[] | null) ?? [];
+  if (options?.status) query = query.eq("status", options.status);
+  if (options?.visibility) query = query.eq("visibility", options.visibility);
+
+  const { data } = await query;
+  let posts = (data as Post[] | null) ?? [];
+
+  const q = options?.q?.trim();
+  if (q) {
+    const needle = normalizeText(q);
+    posts = posts.filter((post) =>
+      [
+        post.slug,
+        post.title_vi,
+        post.title_en,
+        post.excerpt_vi,
+        post.excerpt_en,
+        post.content_vi,
+        post.content_en,
+      ].some((value) => value && normalizeText(value).includes(needle)),
+    );
+  }
+
+  return posts;
 }

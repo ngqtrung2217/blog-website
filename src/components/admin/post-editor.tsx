@@ -57,7 +57,7 @@ export function PostEditor({
     coverImageUrl: post?.cover_image_url ?? "",
     tags: (post?.tags ?? []).join(", "),
     categoryId: post?.category_id ?? "",
-    visibility: post?.visibility ?? "public",
+    visibility: post?.visibility ?? "private",
     status: post?.status ?? "draft",
   });
 
@@ -320,9 +320,9 @@ export function PostEditor({
               ))}
             </div>
             <p className="mt-2 text-[11px] leading-relaxed text-muted">
-              Riêng tư: ẩn khỏi danh sách, search, RSS, sitemap. Bạn vẫn xem
-              được bằng URL khi đang đăng nhập admin. Danh mục riêng tư sẽ ẩn
-              toàn bộ bài bên trong.
+              Mặc định bài mới là <strong>Riêng tư</strong> (archive). Riêng
+              tư: chỉ bạn thấy khi đăng nhập admin; ẩn khỏi danh sách, search,
+              RSS, sitemap. Danh mục riêng tư sẽ ẩn toàn bộ bài bên trong.
             </p>
           </section>
 

@@ -1,4 +1,4 @@
-import { FilePlus2 } from "lucide-react";
+import { FilePlus2, Search } from "lucide-react";
 import Link from "next/link";
 import { PostRowActions } from "@/components/admin/post-row-actions";
 import { requireAdmin } from "@/lib/auth";
@@ -11,11 +11,37 @@ export const metadata = {
   title: "Bài viết",
 };
 
-export default async function AdminPostsPage() {
+export default async function AdminPostsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    q?: string | string[];
+    status?: string | string[];
+    visibility?: string | string[];
+  }>;
+}) {
   await requireAdmin();
 
+  const sp = await searchParams;
+  const rawQ = Array.isArray(sp.q) ? sp.q[0] : sp.q;
+  const rawStatus = Array.isArray(sp.status) ? sp.status[0] : sp.status;
+  const rawVisibility = Array.isArray(sp.visibility)
+    ? sp.visibility[0]
+    : sp.visibility;
+
+  const q = rawQ?.trim().slice(0, 200) || undefined;
+  const status =
+    rawStatus === "draft" || rawStatus === "published"
+      ? rawStatus
+      : undefined;
+  const visibility =
+    rawVisibility === "public" || rawVisibility === "private"
+      ? rawVisibility
+      : undefined;
+  const filtered = Boolean(q || status || visibility);
+
   const [posts, views] = await Promise.all([
-    getAdminPosts(),
+    getAdminPosts({ q, status, visibility }),
     getViewsPerPost(30),
   ]);
 
@@ -25,30 +51,101 @@ export default async function AdminPostsPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Bài viết</h1>
           <p className="mt-1 text-sm text-muted">
-            {posts.length} bài · quản lý nội dung song ngữ.
+            {posts.length} bài{filtered ? " (đã lọc)" : ""} · quản lý nội dung
+            song ngữ, draft và riêng tư.
           </p>
         </div>
-        <Link
-          href="/admin/posts/new"
-          className="inline-flex items-center gap-2 rounded-lg bg-foreground px-3.5 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
-        >
-          <FilePlus2 className="size-4" aria-hidden />
-          Viết bài mới
-        </Link>
-      </header>
-
-      {posts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
-          <p className="text-sm text-muted">
-            Chưa có bài viết nào. Bắt đầu với bài đầu tiên nhé.
-          </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a
+            href="/api/admin/export"
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-3.5 py-2 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+          >
+            Xuất JSON
+          </a>
           <Link
             href="/admin/posts/new"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-foreground px-3.5 py-2 text-sm font-medium text-background"
+            className="inline-flex items-center gap-2 rounded-lg bg-foreground px-3.5 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
           >
             <FilePlus2 className="size-4" aria-hidden />
             Viết bài mới
           </Link>
+        </div>
+      </header>
+
+      <form
+        action="/admin/posts"
+        method="get"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3"
+      >
+        <div className="relative min-w-[220px] flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted"
+            aria-hidden
+          />
+          <input
+            type="search"
+            name="q"
+            defaultValue={q ?? ""}
+            maxLength={200}
+            placeholder="Tìm theo tiêu đề, slug, nội dung… (cả private/draft)"
+            className="w-full rounded-lg border border-border bg-background py-2 pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted/60 focus:border-accent"
+          />
+        </div>
+
+        <select
+          name="status"
+          defaultValue={status ?? ""}
+          className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-muted outline-none focus:border-accent"
+        >
+          <option value="">Mọi trạng thái</option>
+          <option value="published">Đã đăng</option>
+          <option value="draft">Nháp</option>
+        </select>
+
+        <select
+          name="visibility"
+          defaultValue={visibility ?? ""}
+          className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-muted outline-none focus:border-accent"
+        >
+          <option value="">Mọi hiển thị</option>
+          <option value="public">Công khai</option>
+          <option value="private">Riêng tư</option>
+        </select>
+
+        <button
+          type="submit"
+          className="rounded-lg bg-foreground px-3.5 py-2 text-sm font-medium text-background transition-opacity hover:opacity-85"
+        >
+          Lọc
+        </button>
+
+        {filtered && (
+          <Link
+            href="/admin/posts"
+            className="text-xs text-muted transition-colors hover:text-foreground"
+          >
+            Xóa lọc
+          </Link>
+        )}
+      </form>
+
+      {posts.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center">
+          <p className="text-sm text-muted">
+            {filtered
+              ? "Không có bài nào khớp bộ lọc."
+              : "Chưa có bài viết nào. Bắt đầu với bài đầu tiên nhé."}
+          </p>
+          {!filtered && (
+            <Link
+              href="/admin/posts/new"
+              className="mt-4 inline-flex items-center gap-2 rounded-lg bg-foreground px-3.5 py-2 text-sm font-medium text-background"
+            >
+              <FilePlus2 className="size-4" aria-hidden />
+              Viết bài mới
+            </Link>
+          )}
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-border bg-card">

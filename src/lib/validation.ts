@@ -12,7 +12,8 @@ export const postInputSchema = z.object({
   cover_image_url: z.string().trim().max(2000).default(""),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
   category_id: z.string().uuid().nullable().optional(),
-  visibility: z.enum(["public", "private"]).default("public"),
+  // Archive-first: new posts are private unless explicitly made public.
+  visibility: z.enum(["public", "private"]).default("private"),
   status: z.enum(["draft", "published"]),
 });
 
