@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils/cn";
 const navItems = [
   { href: "/admin", label: "Tổng quan" },
   { href: "/admin/posts", label: "Bài viết" },
+  { href: "/admin/categories", label: "Danh mục" },
   { href: "/admin/comments", label: "Bình luận" },
 ];
 

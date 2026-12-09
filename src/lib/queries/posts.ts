@@ -15,8 +15,10 @@ export async function getPosts(options: {
   page?: number;
   perPage?: number;
   tag?: string;
+  categoryIds?: string[];
 }): Promise<{ posts: Post[]; total: number; totalPages: number }> {
-  const { locale, page = 1, perPage = POSTS_PER_PAGE, tag } = options;
+  const { locale, page = 1, perPage = POSTS_PER_PAGE, tag, categoryIds } =
+    options;
   const supabase = await createClient();
   const { title, content } = localeColumns(locale);
 
@@ -26,12 +28,16 @@ export async function getPosts(options: {
     .from("posts")
     .select("*", { count: "exact" })
     .eq("status", "published")
+    .eq("visibility", "public")
     .not(title, "is", null)
     .neq(title, "")
     .not(content, "is", null)
     .neq(content, "");
 
   if (tag) query = query.contains("tags", [tag]);
+  if (categoryIds && categoryIds.length > 0) {
+    query = query.in("category_id", categoryIds);
+  }
 
   query = query
     .order("published_at", { ascending: false, nullsFirst: false })
@@ -57,6 +63,7 @@ export async function getFeaturedPost(locale: Locale): Promise<Post | null> {
       .from("posts")
       .select("*")
       .eq("status", "published")
+      .eq("visibility", "public")
       .not(title, "is", null)
       .neq(title, "")
       .not(content, "is", null)
@@ -113,6 +120,7 @@ export async function getRelatedPosts(
     .from("posts")
     .select("*")
     .eq("status", "published")
+    .eq("visibility", "public")
     .neq("id", post.id)
     .not(title, "is", null)
     .neq(title, "")
@@ -144,6 +152,7 @@ export async function getAdjacentPosts(
       .from("posts")
       .select("*")
       .eq("status", "published")
+      .eq("visibility", "public")
       .neq("id", post.id)
       .not(title, "is", null)
       .neq(title, "")
@@ -177,6 +186,7 @@ export async function getAllPublishedPosts(locale: Locale): Promise<Post[]> {
     .from("posts")
     .select("*")
     .eq("status", "published")
+    .eq("visibility", "public")
     .not(title, "is", null)
     .neq(title, "")
     .not(content, "is", null)
@@ -196,6 +206,7 @@ export async function getTagsWithCounts(
     .from("posts")
     .select("tags")
     .eq("status", "published")
+    .eq("visibility", "public")
     .not(title, "is", null)
     .neq(title, "")
     .not(content, "is", null)
@@ -253,6 +264,7 @@ export async function getPostsForSitemap(): Promise<
       "slug, title_vi, title_en, content_vi, content_en, published_at, updated_at",
     )
     .eq("status", "published")
+    .eq("visibility", "public")
     .order("published_at", { ascending: false, nullsFirst: false });
 
   return (data as Post[] | null) ?? [];

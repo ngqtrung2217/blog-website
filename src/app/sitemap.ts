@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/config/site";
+import { flattenCategoryTree } from "@/lib/category-tree";
+import { getPublicCategoryTree } from "@/lib/queries/categories";
 import { getPostsForSitemap } from "@/lib/queries/posts";
-import { hasLocaleContent, type Locale } from "@/lib/types";
+import { hasLocaleContent, type Locale, type CategoryNode } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];
 
   for (const locale of locales) {
-    for (const path of ["", "/posts", "/tags", "/about"]) {
+    for (const path of ["", "/posts", "/categories", "/tags", "/about"]) {
       entries.push({
         url: `${base}/${locale}${path}`,
         lastModified: now,
@@ -38,6 +40,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         lastModified: new Date(post.updated_at),
         changeFrequency: "monthly",
         priority: 0.8,
+      });
+    }
+  }
+
+  let categories: CategoryNode[] = [];
+  try {
+    categories = await getPublicCategoryTree();
+  } catch {
+    categories = [];
+  }
+
+  for (const category of flattenCategoryTree(categories)) {
+    for (const locale of locales) {
+      entries.push({
+        url: `${base}/${locale}/categories/${category.path.join("/")}`,
+        lastModified: new Date(category.updated_at),
+        changeFrequency: "weekly",
+        priority: 0.6,
       });
     }
   }

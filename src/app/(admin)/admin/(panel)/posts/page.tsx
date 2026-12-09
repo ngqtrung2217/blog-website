@@ -84,16 +84,23 @@ export default async function AdminPostsPage() {
                       </p>
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                          post.status === "published"
-                            ? "border-emerald-600/20 bg-emerald-500/10 text-emerald-700"
-                            : "border-zinc-500/20 bg-zinc-500/10 text-zinc-600",
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                            post.status === "published"
+                              ? "border-emerald-600/20 bg-emerald-500/10 text-emerald-700"
+                              : "border-zinc-500/20 bg-zinc-500/10 text-zinc-600",
+                          )}
+                        >
+                          {post.status === "published" ? "Đã đăng" : "Nháp"}
+                        </span>
+                        {post.visibility === "private" && (
+                          <span className="inline-flex items-center rounded-full border border-amber-600/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                            Riêng tư
+                          </span>
                         )}
-                      >
-                        {post.status === "published" ? "Đã đăng" : "Nháp"}
-                      </span>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex max-w-[180px] flex-wrap gap-1">

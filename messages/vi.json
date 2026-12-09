@@ -5,6 +5,7 @@
   },
   "nav": {
     "posts": "Bài viết",
+    "categories": "Danh mục",
     "tags": "Thẻ",
     "about": "Giới thiệu",
     "search": "Tìm kiếm",
@@ -15,13 +16,21 @@
     "closeMenu": "Đóng menu"
   },
   "home": {
-    "greeting": "Xin chào, mình là Trung.",
-    "intro": "Mình viết về kỹ thuật phần mềm và bảo mật — những thứ mình học được, thử nghiệm, và đôi khi làm hỏng.",
+    "greeting": "Chào, mình là Trung.",
+    "intro": "Mình là sinh viên, đang học và ghi lại những gì mình tìm hiểu về kỹ thuật và bảo mật — từ những thử nghiệm nhỏ đến các bài phân tích.",
     "featured": "Nổi bật",
     "latest": "Bài mới",
     "allPosts": "Tất cả bài viết",
     "readMore": "Đọc tiếp",
-    "empty": "Chưa có bài viết nào. Quay lại sau nhé!"
+    "empty": "Chưa có bài viết nào. Quay lại sau nhé!",
+    "emptyHint": "Mình đang viết những bài đầu tiên — ghé lại sớm nhé.",
+    "browseCategories": "Danh mục",
+    "browseTags": "Thẻ",
+    "allCategories": "Tất cả danh mục",
+    "recent": "Mới nhất",
+    "statPosts": "bài viết",
+    "statCategories": "danh mục",
+    "statTags": "thẻ"
   },
   "post": {
     "minRead": "{minutes} phút đọc",
@@ -39,6 +48,8 @@
     "backToPosts": "Tất cả bài viết",
     "views": "{count} lượt xem",
     "by": "bởi {name}",
+    "inCategory": "trong {category}",
+    "readMore": "Đọc bài",
     "language": "Ngôn ngữ",
     "copyCode": "Sao chép code",
     "codeCopied": "Đã sao chép"
@@ -77,6 +88,18 @@
     "noResults": "Không tìm thấy kết quả cho “{query}”.",
     "hint": "Tìm theo tiêu đề, mô tả hoặc nội dung. Gõ không dấu vẫn tìm được."
   },
+  "categories": {
+    "title": "Danh mục",
+    "subtitle": "Bài viết được tổ chức theo chủ đề, lồng nhau như thư mục.",
+    "all": "Tất cả danh mục",
+    "postsIn": "Bài viết trong {category}",
+    "subcategories": "Danh mục con",
+    "postCount": "{count} bài viết",
+    "empty": "Chưa có bài viết trong danh mục này.",
+    "emptyAll": "Chưa có danh mục nào.",
+    "uncategorized": "Chưa phân loại",
+    "backToCategories": "Tất cả danh mục"
+  },
   "tags": {
     "title": "Thẻ",
     "subtitle": "Các chủ đề mình viết.",
@@ -86,8 +109,8 @@
   },
   "about": {
     "title": "Về mình",
-    "p1": "Mình là Trung — kỹ sư phần mềm, thích đào sâu vào hệ thống, hạ tầng và bảo mật.",
-    "p2": "Blog này là nơi mình ghi lại những gì học được: từ những đoạn code nhỏ đến các bài phân tích bảo mật, và cả những lần mọi thứ đổ vỡ.",
+    "p1": "Mình là Trung — sinh viên công nghệ thông tin, thích tìm hiểu hệ thống, hạ tầng và bảo mật.",
+    "p2": "Blog này là nơi mình ghi chú quá trình học: những gì mình đọc, thử, làm hỏng và sửa.",
     "p3": "Nếu bạn muốn trao đổi, hãy để lại bình luận hoặc mở issue trên GitHub.",
     "thisBlog": "Về blog này",
     "stack": "Next.js · Supabase · Vercel"
@@ -95,7 +118,9 @@
   "footer": {
     "rights": "© {year} Trung's Notes",
     "rss": "RSS",
-    "builtWith": "Chạy trên Next.js & Supabase"
+    "builtWith": "Chạy trên Next.js & Supabase",
+    "pages": "Trang",
+    "topics": "Chủ đề"
   },
   "theme": {
     "toggle": "Đổi giao diện",
@@ -109,6 +134,7 @@
     "home": "Về trang chủ"
   },
   "common": {
+    "home": "Trang chủ",
     "loading": "Đang tải...",
     "error": "Đã có lỗi xảy ra",
     "retry": "Thử lại",

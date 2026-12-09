@@ -27,6 +27,7 @@ function revalidatePublic(slug: string) {
 
 function mapDbError(code: string | undefined, message: string): string {
   if (code === "23505") return "Slug đã tồn tại. Chọn slug khác nhé.";
+  if (code === "23503") return "Danh mục đã chọn không tồn tại.";
   if (code === "23514" || message.includes("posts_published_has_content")) {
     return "Bài published cần ít nhất một bản có tiêu đề và nội dung.";
   }
@@ -78,6 +79,8 @@ export async function savePostAction(raw: unknown): Promise<SavePostResult> {
     content_en: contentEn || null,
     cover_image_url: input.cover_image_url.trim() || null,
     tags,
+    category_id: input.category_id ?? null,
+    visibility: input.visibility,
     status: input.status,
   };
 

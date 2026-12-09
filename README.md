@@ -48,7 +48,7 @@ npx supabase link --project-ref <project-ref>
 npx supabase db push --remote --include-seed --yes
 ```
 
-`db push` áp dụng 3 migration trong `supabase/migrations/`; `--include-seed` chạy `supabase/seed.sql`.
+`db push` áp dụng toàn bộ migration trong `supabase/migrations/`; `--include-seed` chạy `supabase/seed.sql` (dữ liệu mẫu **optional** — bỏ flag này nếu muốn site trống để tự viết bài thật).
 
 **Cách B — SQL Editor:** chạy lần lượt đúng thứ tự:
 
@@ -93,24 +93,29 @@ update public.profiles set role = 'admin' where username = '<github-username-cua
 
 **Public**
 - Song ngữ VI/EN, chuyển ngôn ngữ giữ nguyên trang; bài có bản dịch mới hiện nút chuyển.
-- Trang chủ có bài nổi bật + danh sách; trang posts có lọc tag + phân trang; trang tags, about.
-- Bài viết: Markdown + GFM, syntax highlight Shiki (light/dark), TOC sticky + scrollspy, reading progress, copy code, share, related posts, prev/next, author box.
+- Trang chủ editorial: hero + profile terminal (dữ liệu thật), thống kê, bài nổi bật, category cards, grid bài mới, tag cloud.
+- **Danh mục nhiều cấp (folder)**: URL `/{locale}/categories/security/malware-analysis`; trang danh mục hiển thị danh mục con + bài trong cả cây con.
+- **Private post & private folder**: bài/folder riêng tư bị ẩn khỏi danh sách, search, RSS, sitemap, OG; folder private ẩn toàn bộ cây con và bài bên trong. URL private trả 404 với khách, admin vẫn preview được khi đăng nhập.
+- Bài viết: header editorial, breadcrumb, Markdown + GFM, Shiki (light/dark), TOC sticky, reading progress, copy code, share, related posts, prev/next, author box.
 - Tìm kiếm Postgres FTS có `unaccent` — gõ `bao mat` vẫn ra `bảo mật`.
 - Comment: GitHub login → hiện ngay; ẩn danh (tên + email) → chờ duyệt; reply 1 cấp; admin reply có badge "Tác giả".
 - RSS `/vi/rss.xml`, `/en/rss.xml`; sitemap, robots, hreflang, JSON-LD, OG image động (PNG) cho từng bài.
-- Dark mode, responsive, favicon `>_`.
+- Dark mode, responsive, favicon `>_`; empty state được thiết kế cho mọi section (không dùng mock data).
 
 **Admin (`/admin`)**
 - Dashboard: bài published/draft, comment chờ duyệt, lượt xem 30 ngày; biểu đồ 14 ngày (SVG) + table view; bài viết gần đây; duyệt comment nhanh.
-- Bài viết: CRUD, tabs VI/EN, markdown editor có preview, upload/paste ảnh lên Storage, cover image, tags, draft/publish.
+- Bài viết: CRUD, tabs VI/EN, markdown editor có preview, upload/paste ảnh lên Storage, cover image, tags, category, **public/private**, draft/publish.
+- **Danh mục**: cây folder, thêm/sửa/xóa/move, thứ tự, public/private; xóa folder sẽ đưa bài về "Chưa phân loại" (xóa cha sẽ xóa cả cây con).
 - Comment: duyệt / spam / xóa, xem email ẩn danh (admin-only), reply tác giả.
 
 ## Bảo mật
 
-- **RLS trên mọi bảng**; public chỉ đọc dữ liệu `published` / `approved`.
+- **RLS trên mọi bảng**; public chỉ đọc dữ liệu thật sự public.
+- **Private inheritance do RLS đảm bảo**: helper `private.is_post_public` / `private.is_category_public` kiểm tra cả chuỗi cha; private folder ẩn bài con kể cả khi bài đặt `public`.
 - Ghi bài viết, duyệt comment, upload ảnh: **chỉ admin** (kiểm tra lại ở RLS, không chỉ UI).
 - Email người comment ẩn danh nằm ở bảng `comment_contacts` **admin-only**, không bao giờ lộ qua API public.
 - Comment tạo qua RPC `security definer` duy nhất: validate + honeypot + **rate limit 5 comment/giờ/email**; ẩn danh luôn `pending`.
+- Chỉ đăng nhập **GitHub OAuth**; email signups đã tắt (không có đăng ký bằng mật khẩu).
 - Không dùng service role key trong app; chỉ publishable key.
 - CSP nonce cho mọi response, HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, Referrer-Policy, Permissions-Policy.
 - Validate input bằng zod ở server actions; chống open redirect ở `/auth/callback`; comment render dạng plain text (không HTML).
@@ -155,8 +160,8 @@ src/
 ├── lib/{supabase,queries,...} # data layer
 ├── proxy.ts                   # Next 16 Proxy: locale + Supabase session + CSP nonce
 └── i18n/                      # next-intl routing/navigation/request
-supabase/migrations/*.sql      # schema, RLS, storage
-supabase/seed.sql              # dữ liệu mẫu
+supabase/migrations/*.sql      # schema, RLS, storage, categories, private visibility
+supabase/seed.sql              # dữ liệu mẫu (optional, đừng chạy nếu muốn site trống)
 messages/{vi,en}.json          # UI strings
 ```
 
@@ -164,4 +169,7 @@ messages/{vi,en}.json          # UI strings
 
 - Slug dùng chung cho cả VI/EN (một bài một URL slug, nội dung theo locale).
 - Bài có thể chỉ publish một ngôn ngữ; locale thiếu nội dung sẽ ẩn bài đó.
+- Ẩn/private: `draft` chưa đăng; `visibility=private` là bài đã đăng nhưng chỉ admin xem; folder private ẩn cả cây con.
+- Dữ liệu mẫu chỉ để dev/demo. Trên production, chạy migration **không** kèm `--include-seed` để bắt đầu với site trống và viết bài thật.
+- Style tham khảo các blog OSS: tailwind-nextjs-starter-blog (home/latest list), overreacted.io (article typography), leerob.io (header/actions) — không copy code.
 - Next.js 16 dùng `proxy.ts` thay cho `middleware.ts`.

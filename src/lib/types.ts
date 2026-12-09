@@ -1,6 +1,7 @@
 export type Locale = "vi" | "en";
 
 export type PostStatus = "draft" | "published";
+export type Visibility = "public" | "private";
 
 export interface Post {
   id: string;
@@ -13,6 +14,8 @@ export interface Post {
   content_en: string | null;
   cover_image_url: string | null;
   tags: string[];
+  category_id: string | null;
+  visibility: Visibility;
   status: PostStatus;
   published_at: string | null;
   created_at: string;
@@ -29,6 +32,8 @@ export type PostSummary = Pick<
   | "excerpt_en"
   | "cover_image_url"
   | "tags"
+  | "category_id"
+  | "visibility"
   | "published_at"
   | "status"
   | "created_at"
@@ -55,6 +60,34 @@ export interface Profile {
   username: string | null;
   avatar_url: string | null;
   role: "user" | "admin";
+}
+
+export interface Category {
+  id: string;
+  slug: string;
+  name_vi: string;
+  name_en: string;
+  description_vi: string | null;
+  description_en: string | null;
+  visibility: Visibility;
+  parent_id: string | null;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CategoryNode extends Category {
+  children: CategoryNode[];
+  path: string[];
+  depth: number;
+  postCount: number;
+}
+
+export interface CategoryOption {
+  id: string;
+  nameVi: string;
+  nameEn: string;
+  depth: number;
 }
 
 export interface LocalizedPost {
@@ -87,10 +120,28 @@ export function getLocalizedPost(
   };
 }
 
+export function getCategoryName(
+  category: Pick<Category, "name_vi" | "name_en">,
+  locale: Locale,
+): string {
+  return locale === "vi" ? category.name_vi : category.name_en;
+}
+
+export function getCategoryDescription(
+  category: Pick<Category, "description_vi" | "description_en">,
+  locale: Locale,
+): string {
+  return (locale === "vi" ? category.description_vi : category.description_en) ?? "";
+}
+
 export function postPath(post: Pick<Post, "slug">): string {
   return `/posts/${post.slug}`;
 }
 
 export function postUrl(post: Pick<Post, "slug">, locale: Locale): string {
   return `/${locale}/posts/${post.slug}`;
+}
+
+export function categoryPath(node: Pick<CategoryNode, "path">): string {
+  return `/categories/${node.path.join("/")}`;
 }

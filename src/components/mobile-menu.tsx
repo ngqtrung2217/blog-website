@@ -2,11 +2,11 @@
 
 import { LayoutDashboard, LogOut, Menu } from "lucide-react";
 import NextLink from "next/link";
-import { Link } from "@/i18n/navigation";
 import { signOutAction } from "@/actions/auth";
 import { Avatar } from "./avatar";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { LocaleSwitcher } from "./locale-switcher";
+import { NavLinks } from "./nav-links";
 
 export interface NavItem {
   href: string;
@@ -47,17 +47,11 @@ export function MobileMenu({
       </summary>
 
       <div className="absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-border bg-card p-2 shadow-xl">
-        <nav className="flex flex-col" aria-label="Mobile">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-lg px-3 py-2 text-sm text-foreground transition-colors hover:bg-accent-soft"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks
+          items={navItems}
+          className="flex flex-col"
+          itemClassName="rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-accent-soft hover:text-foreground"
+        />
 
         <div className="my-2 h-px bg-border" />
 

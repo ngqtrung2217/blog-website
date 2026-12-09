@@ -11,10 +11,26 @@ export const postInputSchema = z.object({
   content_en: z.string().max(200_000).default(""),
   cover_image_url: z.string().trim().max(2000).default(""),
   tags: z.array(z.string().trim().min(1).max(40)).max(12).default([]),
+  category_id: z.string().uuid().nullable().optional(),
+  visibility: z.enum(["public", "private"]).default("public"),
   status: z.enum(["draft", "published"]),
 });
 
 export type PostInput = z.infer<typeof postInputSchema>;
+
+export const categoryInputSchema = z.object({
+  id: z.string().uuid().optional(),
+  parentId: z.string().uuid().nullable().optional(),
+  nameVi: z.string().trim().min(1).max(80),
+  nameEn: z.string().trim().min(1).max(80),
+  slug: z.string().trim().max(120).default(""),
+  descriptionVi: z.string().trim().max(500).default(""),
+  descriptionEn: z.string().trim().max(500).default(""),
+  visibility: z.enum(["public", "private"]).default("public"),
+  position: z.number().int().min(0).max(999).default(0),
+});
+
+export type CategoryInput = z.infer<typeof categoryInputSchema>;
 
 export const commentInputSchema = z.object({
   postId: z.string().uuid(),

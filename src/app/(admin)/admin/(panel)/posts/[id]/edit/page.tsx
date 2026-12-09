@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { PostEditor } from "@/components/admin/post-editor";
 import { requireAdmin } from "@/lib/auth";
+import { toCategoryOptions } from "@/lib/category-tree";
+import { getCategoryTree } from "@/lib/queries/categories";
 import { getPostById } from "@/lib/queries/posts";
 
 export const metadata = {
@@ -20,8 +22,10 @@ export default async function EditPostPage({
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const post = await getPostById(id);
+  const [post, tree] = await Promise.all([getPostById(id), getCategoryTree()]);
   if (!post) notFound();
 
-  return <PostEditor post={post} />;
+  return (
+    <PostEditor post={post} categories={toCategoryOptions(tree)} />
+  );
 }

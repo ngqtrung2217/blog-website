@@ -542,3 +542,50 @@ where p.slug in (
   'type-safe-apis-trpc'
 )
 on conflict (post_id, view_date, locale) do nothing;
+
+-- -----------------------------------------------------------------------------
+-- Categories mẫu (optional dev data) — lồng nhau theo kiểu folder
+-- -----------------------------------------------------------------------------
+insert into public.categories
+  (id, slug, name_vi, name_en, description_vi, description_en, parent_id, position)
+values
+  ('c0000000-0000-4000-8000-000000000001', 'security', 'Bảo mật', 'Security',
+   'Lỗ hổng, tấn công và cách phòng thủ.', 'Vulnerabilities, attacks, and defense.',
+   null, 0),
+  ('c0000000-0000-4000-8000-000000000002', 'web-security', 'Bảo mật web', 'Web security',
+   'OWASP, auth, TLS và bảo mật ứng dụng web.', 'OWASP, auth, TLS, and web app security.',
+   'c0000000-0000-4000-8000-000000000001', 0),
+  ('c0000000-0000-4000-8000-000000000003', 'malware-analysis', 'Phân tích mã độc', 'Malware analysis',
+   'Mổ xẻ mã độc, phishing và kit tấn công.', 'Malware, phishing, and attack kit teardowns.',
+   'c0000000-0000-4000-8000-000000000001', 1),
+  ('c0000000-0000-4000-8000-000000000004', 'engineering', 'Kỹ thuật', 'Engineering',
+   'Thiết kế hệ thống và code.', 'System design and code.',
+   null, 1),
+  ('c0000000-0000-4000-8000-000000000005', 'infrastructure', 'Hạ tầng', 'Infrastructure',
+   'Server, mạng và vận hành.', 'Servers, networking, and operations.',
+   'c0000000-0000-4000-8000-000000000004', 0),
+  ('c0000000-0000-4000-8000-000000000006', 'backend', 'Backend', 'Backend',
+   'API, database và độ tin cậy.', 'APIs, databases, and reliability.',
+   'c0000000-0000-4000-8000-000000000004', 1),
+  ('c0000000-0000-4000-8000-000000000007', 'frontend', 'Frontend', 'Frontend',
+   'TypeScript, UI và trải nghiệm.', 'TypeScript, UI, and experience.',
+   'c0000000-0000-4000-8000-000000000004', 2)
+on conflict do nothing;
+
+update public.posts p set category_id = c.id
+from public.categories c
+where c.slug = 'infrastructure'
+  and p.slug = 'hardening-nginx-production'
+  and p.category_id is null;
+
+update public.posts p set category_id = c.id
+from public.categories c
+where c.slug = 'malware-analysis'
+  and p.slug = 'reverse-engineering-phishing-kit'
+  and p.category_id is null;
+
+update public.posts p set category_id = c.id
+from public.categories c
+where c.slug = 'backend'
+  and p.slug = 'type-safe-apis-trpc'
+  and p.category_id is null;

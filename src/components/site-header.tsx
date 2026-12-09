@@ -9,6 +9,7 @@ import { Avatar } from "./avatar";
 import { GitHubSignInButton } from "./github-sign-in-button";
 import { LocaleSwitcher } from "./locale-switcher";
 import { MobileMenu, type HeaderUser, type NavItem } from "./mobile-menu";
+import { NavLinks } from "./nav-links";
 import { ThemeToggle } from "./theme-toggle";
 
 export async function SiteHeader() {
@@ -17,6 +18,7 @@ export async function SiteHeader() {
 
   const navItems: NavItem[] = [
     { href: "/posts", label: t("posts") },
+    { href: "/categories", label: t("categories") },
     { href: "/tags", label: t("tags") },
     { href: "/about", label: t("about") },
   ];
@@ -42,17 +44,11 @@ export async function SiteHeader() {
           <span>{siteConfig.name}</span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
-          {navItems.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-accent-soft hover:text-foreground"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <NavLinks
+          items={navItems}
+          className="hidden items-center gap-1 md:flex"
+          itemClassName="rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-accent-soft hover:text-foreground"
+        />
 
         <div className="flex items-center gap-1">
           <Link

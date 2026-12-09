@@ -5,6 +5,7 @@
   },
   "nav": {
     "posts": "Posts",
+    "categories": "Categories",
     "tags": "Tags",
     "about": "About",
     "search": "Search",
@@ -16,12 +17,20 @@
   },
   "home": {
     "greeting": "Hi, I'm Trung.",
-    "intro": "I write about software engineering and security — things I learn, experiment with, and sometimes break.",
+    "intro": "I'm a student learning software engineering and security — notes from what I read, try, break, and rebuild.",
     "featured": "Featured",
     "latest": "Latest posts",
     "allPosts": "All posts",
     "readMore": "Read more",
-    "empty": "No posts yet. Check back soon!"
+    "empty": "No posts yet. Check back soon!",
+    "emptyHint": "I'm writing the first posts — check back soon.",
+    "browseCategories": "Categories",
+    "browseTags": "Tags",
+    "allCategories": "All categories",
+    "recent": "Recent",
+    "statPosts": "posts",
+    "statCategories": "categories",
+    "statTags": "tags"
   },
   "post": {
     "minRead": "{minutes} min read",
@@ -39,6 +48,8 @@
     "backToPosts": "All posts",
     "views": "{count, plural, one {# view} other {# views}}",
     "by": "by {name}",
+    "inCategory": "in {category}",
+    "readMore": "Read post",
     "language": "Language",
     "copyCode": "Copy code",
     "codeCopied": "Copied"
@@ -77,6 +88,18 @@
     "noResults": "Nothing found for “{query}”.",
     "hint": "Searches titles, excerpts and content. Diacritics are optional."
   },
+  "categories": {
+    "title": "Categories",
+    "subtitle": "Posts organised by topic, nested like folders.",
+    "all": "All categories",
+    "postsIn": "Posts in {category}",
+    "subcategories": "Subcategories",
+    "postCount": "{count} posts",
+    "empty": "No posts in this category yet.",
+    "emptyAll": "No categories yet.",
+    "uncategorized": "Uncategorized",
+    "backToCategories": "All categories"
+  },
   "tags": {
     "title": "Tags",
     "subtitle": "Topics I write about.",
@@ -86,8 +109,8 @@
   },
   "about": {
     "title": "About",
-    "p1": "I'm Trung — a software engineer who likes digging into systems, infrastructure and security.",
-    "p2": "This blog is where I keep notes on what I learn: from small code snippets to security teardowns, and the occasional disaster.",
+    "p1": "I'm Trung — a computer science student who enjoys digging into systems, infrastructure, and security.",
+    "p2": "This blog is where I keep notes from the learning process: what I read, try, break, and fix.",
     "p3": "Want to talk? Leave a comment or open an issue on GitHub.",
     "thisBlog": "About this blog",
     "stack": "Next.js · Supabase · Vercel"
@@ -95,7 +118,9 @@
   "footer": {
     "rights": "© {year} Trung's Notes",
     "rss": "RSS",
-    "builtWith": "Powered by Next.js & Supabase"
+    "builtWith": "Powered by Next.js & Supabase",
+    "pages": "Pages",
+    "topics": "Topics"
   },
   "theme": {
     "toggle": "Toggle theme",
@@ -109,6 +134,7 @@
     "home": "Back to home"
   },
   "common": {
+    "home": "Home",
     "loading": "Loading...",
     "error": "Something went wrong",
     "retry": "Try again",

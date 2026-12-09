@@ -6,7 +6,7 @@ import { Loader2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { savePostAction } from "@/actions/admin-posts";
-import type { Post } from "@/lib/types";
+import type { CategoryOption, Post, Visibility } from "@/lib/types";
 import { slugify } from "@/lib/utils/slugify";
 import { cn } from "@/lib/utils/cn";
 import { ImageUploadButton } from "./image-upload";
@@ -24,6 +24,8 @@ interface FormState {
   contentEn: string;
   coverImageUrl: string;
   tags: string;
+  categoryId: string;
+  visibility: Visibility;
   status: "draft" | "published";
 }
 
@@ -31,7 +33,13 @@ const fieldClass =
   "w-full rounded-lg border border-border bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted/60 focus:border-accent";
 const labelClass = "mb-1.5 block text-xs font-medium text-muted";
 
-export function PostEditor({ post }: { post?: Post }) {
+export function PostEditor({
+  post,
+  categories = [],
+}: {
+  post?: Post;
+  categories?: CategoryOption[];
+}) {
   const router = useRouter();
   const [locale, setLocale] = useState<EditorLocale>("vi");
   const [saving, setSaving] = useState(false);
@@ -48,6 +56,8 @@ export function PostEditor({ post }: { post?: Post }) {
     contentEn: post?.content_en ?? "",
     coverImageUrl: post?.cover_image_url ?? "",
     tags: (post?.tags ?? []).join(", "),
+    categoryId: post?.category_id ?? "",
+    visibility: post?.visibility ?? "public",
     status: post?.status ?? "draft",
   });
 
@@ -98,6 +108,8 @@ export function PostEditor({ post }: { post?: Post }) {
         .split(",")
         .map((tag) => tag.trim().replace(/^#+/, ""))
         .filter(Boolean),
+      category_id: form.categoryId || null,
+      visibility: form.visibility,
       status: form.status,
     });
 
@@ -285,6 +297,55 @@ export function PostEditor({ post }: { post?: Post }) {
             <p className="mt-2 text-[11px] leading-relaxed text-muted">
               Nháp không hiện trên site. Đăng cần ít nhất một ngôn ngữ có đủ
               tiêu đề và nội dung.
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-border bg-card p-4">
+            <h2 className="text-xs font-semibold">Hiển thị</h2>
+            <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-border p-1">
+              {(["public", "private"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => update({ visibility: value })}
+                  className={cn(
+                    "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
+                    form.visibility === value
+                      ? "bg-foreground text-background"
+                      : "text-muted hover:text-foreground",
+                  )}
+                >
+                  {value === "public" ? "Công khai" : "Riêng tư"}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
+              Riêng tư: ẩn khỏi danh sách, search, RSS, sitemap. Bạn vẫn xem
+              được bằng URL khi đang đăng nhập admin. Danh mục riêng tư sẽ ẩn
+              toàn bộ bài bên trong.
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-border bg-card p-4">
+            <label className="block">
+              <span className={labelClass}>Danh mục</span>
+              <select
+                value={form.categoryId}
+                onChange={(event) =>
+                  update({ categoryId: event.target.value })
+                }
+                className={fieldClass}
+              >
+                <option value="">— Chưa phân loại —</option>
+                {categories.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {`${"— ".repeat(option.depth)}${option.nameVi}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-1.5 text-[11px] text-muted">
+              Quản lý cây danh mục ở mục “Danh mục”.
             </p>
           </section>
 
