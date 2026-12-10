@@ -8,7 +8,8 @@ import {
   getDashboardStats,
   getRecentPendingComments,
   getRecentPosts,
-  getViewsByDay,
+  getViewsSeries,
+  parseViewsRange,
 } from "@/lib/queries/stats";
 import { formatDate } from "@/lib/utils/date";
 import { cn } from "@/lib/utils/cn";
@@ -32,13 +33,23 @@ function StatusBadge({ status }: { status: "draft" | "published" }) {
   );
 }
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string | string[] }>;
+}) {
   // Re-check here too: layouts and pages render concurrently in the App Router.
   await requireAdmin();
 
+  const sp = await searchParams;
+  const rawRange = Array.isArray(sp.range) ? sp.range[0] : sp.range;
+  const range = parseViewsRange(rawRange);
+  const viewsLabel = range === 365 ? "12 tháng" : `${range} ngày`;
+  const granularity = range === 365 ? "month" : "day";
+
   const [stats, views, recentPosts, pendingComments] = await Promise.all([
-    getDashboardStats(),
-    getViewsByDay(14),
+    getDashboardStats(range),
+    getViewsSeries(range),
     getRecentPosts(5),
     getRecentPendingComments(5),
   ]);
@@ -61,11 +72,36 @@ export default async function AdminDashboardPage() {
         </Link>
       </header>
 
-      <StatsCards stats={stats} />
+      <StatsCards stats={stats} viewsLabel={viewsLabel} />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="rounded-2xl border border-border bg-card p-5 lg:col-span-2">
-          <ViewsChart data={views} />
+          <div className="mb-4 flex flex-wrap items-center gap-1">
+            {[
+              { value: 7, label: "7 ngày" },
+              { value: 30, label: "30 ngày" },
+              { value: 90, label: "90 ngày" },
+              { value: 365, label: "12 tháng" },
+            ].map((item) => (
+              <Link
+                key={item.value}
+                href={`/admin?range=${item.value}`}
+                className={cn(
+                  "rounded-lg px-2.5 py-1.5 text-xs transition-colors",
+                  range === item.value
+                    ? "bg-accent-soft font-medium text-accent"
+                    : "text-muted hover:text-foreground",
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+          <ViewsChart
+            data={views}
+            periodLabel={viewsLabel}
+            granularity={granularity}
+          />
         </section>
 
         <section className="rounded-2xl border border-border bg-card p-5">

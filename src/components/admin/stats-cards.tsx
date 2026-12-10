@@ -5,7 +5,13 @@ import { cn } from "@/lib/utils/cn";
 
 const numberFormatter = new Intl.NumberFormat("vi-VN");
 
-export function StatsCards({ stats }: { stats: DashboardStats }) {
+export function StatsCards({
+  stats,
+  viewsLabel = "30 ngày",
+}: {
+  stats: DashboardStats;
+  viewsLabel?: string;
+}) {
   const items = [
     {
       label: "Bài đã đăng",
@@ -29,8 +35,8 @@ export function StatsCards({ stats }: { stats: DashboardStats }) {
       highlight: stats.pendingComments > 0,
     },
     {
-      label: "Lượt xem · 30 ngày",
-      value: stats.views30d,
+      label: `Lượt xem · ${viewsLabel}`,
+      value: stats.viewsInRange,
       icon: Eye,
       href: undefined,
       highlight: false,

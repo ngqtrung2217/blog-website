@@ -9,6 +9,10 @@ const FULL_DATE = new Intl.DateTimeFormat("vi-VN", {
   month: "2-digit",
   year: "numeric",
 });
+const MONTH_LABEL = new Intl.DateTimeFormat("vi-VN", {
+  month: "2-digit",
+  year: "2-digit",
+});
 
 function toDate(value: string): Date {
   return new Date(`${value}T00:00:00`);
@@ -46,8 +50,12 @@ function barPath(
 
 export function ViewsChart({
   data,
+  periodLabel,
+  granularity = "day",
 }: {
   data: { date: string; count: number }[];
+  periodLabel: string;
+  granularity?: "day" | "month";
 }) {
   const width = 760;
   const height = 230;
@@ -74,9 +82,10 @@ export function ViewsChart({
     <figure className="min-w-0">
       <figcaption className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="text-sm font-semibold">Lượt xem 14 ngày</h2>
+          <h2 className="text-sm font-semibold">Lượt xem {periodLabel}</h2>
           <p className="mt-0.5 text-xs text-muted">
-            Tổng lượt xem trang bài viết theo ngày, cả hai ngôn ngữ.
+            Tổng lượt xem trang bài viết theo{" "}
+            {granularity === "month" ? "tháng" : "ngày"}, cả hai ngôn ngữ.
           </p>
         </div>
         <span className="font-mono text-[11px] text-muted">
@@ -89,7 +98,7 @@ export function ViewsChart({
           viewBox={`0 0 ${width} ${height}`}
           className="h-auto w-full min-w-[560px]"
           role="img"
-          aria-label="Biểu đồ cột lượt xem trong 14 ngày"
+          aria-label={`Biểu đồ cột lượt xem ${periodLabel}`}
         >
           {/* Recessive gridlines */}
           {[0, 1, 2, 3, 4].map((step) => {
@@ -129,8 +138,11 @@ export function ViewsChart({
             return (
               <g key={point.date} className="group">
                 <title>
-                  {FULL_DATE.format(toDate(point.date))}:{" "}
-                  {NUMBER.format(point.count)} lượt xem
+                  {(granularity === "month"
+                    ? MONTH_LABEL
+                    : FULL_DATE
+                  ).format(toDate(point.date))}
+                  : {NUMBER.format(point.count)} lượt xem
                 </title>
                 <path
                   d={barPath(
@@ -165,7 +177,10 @@ export function ViewsChart({
                     fill="#71717a"
                     fontFamily="ui-monospace, monospace"
                   >
-                    {SHORT_DATE.format(toDate(point.date))}
+                    {(granularity === "month"
+                      ? MONTH_LABEL
+                      : SHORT_DATE
+                    ).format(toDate(point.date))}
                   </text>
                 )}
               </g>
@@ -181,7 +196,9 @@ export function ViewsChart({
         <table className="mt-2 w-full text-left text-xs">
           <thead>
             <tr className="text-muted">
-              <th className="py-1 font-medium">Ngày</th>
+              <th className="py-1 font-medium">
+                {granularity === "month" ? "Tháng" : "Ngày"}
+              </th>
               <th className="py-1 text-right font-medium">Lượt xem</th>
             </tr>
           </thead>
@@ -189,7 +206,10 @@ export function ViewsChart({
             {data.map((point) => (
               <tr key={point.date} className="border-t border-border">
                 <td className="py-1 font-mono">
-                  {FULL_DATE.format(toDate(point.date))}
+                  {(granularity === "month"
+                    ? MONTH_LABEL
+                    : FULL_DATE
+                  ).format(toDate(point.date))}
                 </td>
                 <td className="py-1 text-right font-mono tabular-nums">
                   {NUMBER.format(point.count)}

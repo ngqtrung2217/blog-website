@@ -6,11 +6,20 @@ import {
   type AdminComment,
 } from "@/lib/queries/comments";
 
+export type ViewsRange = 7 | 30 | 90 | 365;
+
 export interface DashboardStats {
   published: number;
   drafts: number;
   pendingComments: number;
-  views30d: number;
+  viewsInRange: number;
+}
+
+export function parseViewsRange(value: string | undefined): ViewsRange {
+  if (value === "7") return 7;
+  if (value === "90") return 90;
+  if (value === "365") return 365;
+  return 30;
 }
 
 function daysAgoKey(days: number): string {
@@ -21,9 +30,11 @@ function daysAgoKey(days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-export async function getDashboardStats(): Promise<DashboardStats> {
+export async function getDashboardStats(
+  viewsDays: ViewsRange = 30,
+): Promise<DashboardStats> {
   const supabase = await createClient();
-  const since = daysAgoKey(29);
+  const since = daysAgoKey(viewsDays - 1);
 
   const [published, drafts, pending, views] = await Promise.all([
     supabase
@@ -43,7 +54,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     supabase.from("post_views").select("count").gte("view_date", since),
   ]);
 
-  const views30d = ((views.data as { count: number }[] | null) ?? []).reduce(
+  const viewsInRange = ((views.data as { count: number }[] | null) ?? []).reduce(
     (sum, row) => sum + row.count,
     0,
   );
@@ -52,7 +63,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     published: published.count ?? 0,
     drafts: drafts.count ?? 0,
     pendingComments: pending.count ?? 0,
-    views30d,
+    viewsInRange,
   };
 }
 
@@ -79,6 +90,46 @@ export async function getViewsByDay(
   }
 
   return keys.map((date) => ({ date, count: totals.get(date) ?? 0 }));
+}
+
+/** Monthly view totals for the last `months` months (oldest -> newest). */
+export async function getViewsByMonth(
+  months = 12,
+): Promise<{ date: string; count: number }[]> {
+  const supabase = await createClient();
+  const now = new Date();
+  const keys: string[] = [];
+
+  for (let i = months - 1; i >= 0; i -= 1) {
+    const date = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1),
+    );
+    keys.push(date.toISOString().slice(0, 7));
+  }
+
+  const { data } = await supabase
+    .from("post_views")
+    .select("view_date, count")
+    .gte("view_date", `${keys[0]}-01`);
+
+  const totals = new Map<string, number>();
+  for (const row of (data as { view_date: string; count: number }[] | null) ??
+    []) {
+    const month = String(row.view_date).slice(0, 7);
+    totals.set(month, (totals.get(month) ?? 0) + row.count);
+  }
+
+  return keys.map((month) => ({
+    date: `${month}-01`,
+    count: totals.get(month) ?? 0,
+  }));
+}
+
+/** Series suitable for the dashboard chart. */
+export async function getViewsSeries(
+  range: ViewsRange,
+): Promise<{ date: string; count: number }[]> {
+  return range === 365 ? getViewsByMonth(12) : getViewsByDay(range);
 }
 
 /** Total views per post for the last `days` days. */
