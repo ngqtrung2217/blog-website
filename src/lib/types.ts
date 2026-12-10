@@ -18,8 +18,28 @@ export interface Post {
   visibility: Visibility;
   status: PostStatus;
   published_at: string | null;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface PostRevision {
+  id: string;
+  post_id: string;
+  slug: string;
+  title_vi: string | null;
+  title_en: string | null;
+  excerpt_vi: string | null;
+  excerpt_en: string | null;
+  content_vi: string | null;
+  content_en: string | null;
+  cover_image_url: string | null;
+  tags: string[];
+  category_id: string | null;
+  visibility: Visibility;
+  status: PostStatus;
+  created_by: string | null;
+  created_at: string;
 }
 
 export type PostSummary = Pick<

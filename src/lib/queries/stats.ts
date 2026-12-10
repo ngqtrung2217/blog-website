@@ -29,11 +29,13 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     supabase
       .from("posts")
       .select("id", { count: "exact", head: true })
-      .eq("status", "published"),
+      .eq("status", "published")
+      .is("deleted_at", null),
     supabase
       .from("posts")
       .select("id", { count: "exact", head: true })
-      .eq("status", "draft"),
+      .eq("status", "draft")
+      .is("deleted_at", null),
     supabase
       .from("comments")
       .select("id", { count: "exact", head: true })
@@ -105,6 +107,7 @@ export async function getRecentPosts(limit = 5): Promise<Post[]> {
   const { data } = await supabase
     .from("posts")
     .select("*")
+    .is("deleted_at", null)
     .order("updated_at", { ascending: false })
     .limit(limit);
 

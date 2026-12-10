@@ -84,7 +84,7 @@ export function PostRowActions({
         onClick={() => {
           if (
             !window.confirm(
-              "Xóa bài viết này? Toàn bộ comment của bài cũng bị xóa.",
+              "Chuyển bài viết vào thùng rác? Bạn có thể khôi phục sau.",
             )
           ) {
             return;
@@ -94,7 +94,7 @@ export function PostRowActions({
         className={cn(buttonClass, "hover:border-red-500/40 hover:text-red-700")}
       >
         <Trash2 className="size-3" aria-hidden />
-        Xóa
+        Thùng rác
       </button>
 
       {error && <span className="text-[11px] text-red-600">Lỗi</span>}

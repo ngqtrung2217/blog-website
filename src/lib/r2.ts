@@ -169,6 +169,23 @@ export async function createDownloadUrl(args: {
   return getSignedUrl(getClient(config), command, { expiresIn: 300 });
 }
 
+export async function uploadBackupToR2(
+  key: string,
+  body: string,
+): Promise<void> {
+  const config = getR2Config();
+  if (!config) throw new Error("r2_not_configured");
+
+  await getClient(config).send(
+    new PutObjectCommand({
+      Bucket: config.bucket,
+      Key: key,
+      ContentType: "application/json; charset=utf-8",
+      Body: body,
+    }),
+  );
+}
+
 export async function deleteR2Object(key: string): Promise<void> {
   const config = getR2Config();
   if (!config) return;

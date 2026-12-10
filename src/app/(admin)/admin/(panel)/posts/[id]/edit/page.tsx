@@ -5,6 +5,7 @@ import { toCategoryOptions } from "@/lib/category-tree";
 import { getAttachmentsForPost } from "@/lib/queries/attachments";
 import { getCategoryTree } from "@/lib/queries/categories";
 import { getPostById } from "@/lib/queries/posts";
+import { getRevisionsForPost } from "@/lib/queries/revisions";
 import { isR2Configured } from "@/lib/r2";
 
 export const metadata = {
@@ -24,18 +25,20 @@ export default async function EditPostPage({
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
 
-  const [post, tree, attachments] = await Promise.all([
+  const [post, tree, attachments, revisions] = await Promise.all([
     getPostById(id),
     getCategoryTree(),
     getAttachmentsForPost(id),
+    getRevisionsForPost(id),
   ]);
-  if (!post) notFound();
+  if (!post || post.deleted_at) notFound();
 
   return (
     <PostEditor
       post={post}
       categories={toCategoryOptions(tree)}
       attachments={attachments}
+      revisions={revisions}
       r2Configured={isR2Configured()}
     />
   );

@@ -44,6 +44,7 @@ export async function getCategoryTreeWithCounts(
     .select("category_id")
     .eq("status", "published")
     .eq("visibility", "public")
+    .is("deleted_at", null)
     .not(title, "is", null)
     .neq(title, "")
     .not(content, "is", null)

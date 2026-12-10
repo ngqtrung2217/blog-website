@@ -29,6 +29,7 @@ export async function getPosts(options: {
     .from("posts")
     .select("*", { count: "exact" })
     .eq("status", "published")
+    .is("deleted_at", null)
     .eq("visibility", "public")
     .not(title, "is", null)
     .neq(title, "")
@@ -64,6 +65,7 @@ export async function getFeaturedPost(locale: Locale): Promise<Post | null> {
       .from("posts")
       .select("*")
       .eq("status", "published")
+      .is("deleted_at", null)
       .eq("visibility", "public")
       .not(title, "is", null)
       .neq(title, "")
@@ -99,6 +101,7 @@ export async function getPostBySlug(
     .select("*")
     .eq("slug", slug)
     .eq("status", "published")
+    .is("deleted_at", null)
     .not(title, "is", null)
     .neq(title, "")
     .not(content, "is", null)
@@ -121,6 +124,7 @@ export async function getRelatedPosts(
     .from("posts")
     .select("*")
     .eq("status", "published")
+    .is("deleted_at", null)
     .eq("visibility", "public")
     .neq("id", post.id)
     .not(title, "is", null)
@@ -153,6 +157,7 @@ export async function getAdjacentPosts(
       .from("posts")
       .select("*")
       .eq("status", "published")
+      .is("deleted_at", null)
       .eq("visibility", "public")
       .neq("id", post.id)
       .not(title, "is", null)
@@ -187,6 +192,7 @@ export async function getAllPublishedPosts(locale: Locale): Promise<Post[]> {
     .from("posts")
     .select("*")
     .eq("status", "published")
+    .is("deleted_at", null)
     .eq("visibility", "public")
     .not(title, "is", null)
     .neq(title, "")
@@ -207,6 +213,7 @@ export async function getTagsWithCounts(
     .from("posts")
     .select("tags")
     .eq("status", "published")
+    .is("deleted_at", null)
     .eq("visibility", "public")
     .not(title, "is", null)
     .neq(title, "")
@@ -265,6 +272,7 @@ export async function getPostsForSitemap(): Promise<
       "slug, title_vi, title_en, content_vi, content_en, published_at, updated_at",
     )
     .eq("status", "published")
+    .is("deleted_at", null)
     .eq("visibility", "public")
     .order("published_at", { ascending: false, nullsFirst: false });
 
@@ -299,6 +307,7 @@ export async function getAdminPosts(options?: {
   q?: string;
   status?: PostStatus;
   visibility?: Visibility;
+  trashed?: boolean;
 }): Promise<Post[]> {
   const supabase = await createClient();
 
@@ -306,6 +315,12 @@ export async function getAdminPosts(options?: {
     .from("posts")
     .select("*")
     .order("updated_at", { ascending: false });
+
+  if (options?.trashed) {
+    query = query.not("deleted_at", "is", null);
+  } else {
+    query = query.is("deleted_at", null);
+  }
 
   if (options?.status) query = query.eq("status", options.status);
   if (options?.visibility) query = query.eq("visibility", options.visibility);

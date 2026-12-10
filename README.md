@@ -39,24 +39,24 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 > Chỉ dùng **publishable key**. Không bao giờ đặt `service_role` key trong biến `NEXT_PUBLIC_*` hay bất kỳ đâu phía client. Toàn bộ quyền hạn được kiểm soát bằng RLS.
 
-### 3. Chạy migrations + seed
+### 3. Chạy migrations
 
 **Cách A — Supabase CLI (khuyến nghị):**
 
 ```bash
 npx supabase login
 npx supabase link --project-ref <project-ref>
-npx supabase db push --remote --include-seed --yes
+npx supabase db push --remote --yes
 ```
 
-`db push` áp dụng toàn bộ migration trong `supabase/migrations/`; `--include-seed` chạy `supabase/seed.sql` (dữ liệu mẫu **optional** — bỏ flag này nếu muốn site trống để tự viết bài thật).
+`db push` áp dụng toàn bộ migration trong `supabase/migrations/`. Site bắt đầu **trống** — bạn tự viết bài thật trong admin (không có dữ liệu mẫu).
 
 **Cách B — SQL Editor:** chạy lần lượt đúng thứ tự:
 
 1. `supabase/migrations/20261209000001_schema.sql` — bảng, trigger, RPC
 2. `supabase/migrations/20261209000002_rls.sql` — RLS + grants
-3. `supabase/migrations/20261209000003_storage.sql` — bucket `post-images`
-4. `supabase/seed.sql` — 3 bài viết mẫu song ngữ + comment + views
+3. `supabase/migrations/20261209000003_storage.sql` — bucket `post-images` (legacy)
+4. Các migration tiếp theo: categories, private visibility, attachments
 
 ### 4. Cấu hình Cloudflare R2 (ảnh + file archive)
 
@@ -148,6 +148,7 @@ update public.profiles set role = 'admin' where username = '<github-username-cua
 - Bài viết: CRUD, tabs VI/EN, markdown editor có preview, upload/paste ảnh lên Storage, cover image, tags, category, **public/private**, draft/publish.
 - **Danh mục**: cây folder, thêm/sửa/xóa/move, thứ tự, public/private; xóa folder sẽ đưa bài về "Chưa phân loại" (xóa cha sẽ xóa cả cây con).
 - **File đính kèm**: upload nhiều file lên R2 private, chèn link/ảnh vào Markdown, tải/xóa; tìm kiếm + lọc bài (kể cả private/draft) và **export JSON backup**.
+- **An toàn dữ liệu**: revision history mỗi lần lưu (xem/restore bản cũ); **thùng rác** (xóa mềm + restore/xóa vĩnh viễn); **Backup → R2** một click (JSON đầy đủ vào bucket private, kèm revisions).
 - Comment: duyệt / spam / xóa, xem email ẩn danh (admin-only), reply tác giả.
 
 ## Bảo mật
@@ -204,7 +205,6 @@ src/
 ├── proxy.ts                   # Next 16 Proxy: locale + Supabase session + CSP nonce
 └── i18n/                      # next-intl routing/navigation/request
 supabase/migrations/*.sql      # schema, RLS, storage, categories, private visibility, attachments
-supabase/seed.sql              # dữ liệu mẫu (optional, đừng chạy nếu muốn site trống)
 messages/{vi,en}.json          # UI strings
 ```
 
@@ -213,6 +213,6 @@ messages/{vi,en}.json          # UI strings
 - Slug dùng chung cho cả VI/EN (một bài một URL slug, nội dung theo locale).
 - Bài có thể chỉ publish một ngôn ngữ; locale thiếu nội dung sẽ ẩn bài đó.
 - Ẩn/private: `draft` chưa đăng; `visibility=private` là bài đã đăng nhưng chỉ admin xem; folder private ẩn cả cây con.
-- Dữ liệu mẫu chỉ để dev/demo. Trên production, chạy migration **không** kèm `--include-seed` để bắt đầu với site trống và viết bài thật.
+- Site không có dữ liệu mẫu; mọi nội dung đều do bạn tạo trong admin. Empty state được thiết kế sẵn.
 - Style tham khảo các blog OSS: tailwind-nextjs-starter-blog (home/latest list), overreacted.io (article typography), leerob.io (header/actions) — không copy code.
 - Next.js 16 dùng `proxy.ts` thay cho `middleware.ts`.

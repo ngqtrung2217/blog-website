@@ -6,13 +6,30 @@ import { deleteR2Object } from "@/lib/r2";
 import { createClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils/slugify";
 import { postInputSchema } from "@/lib/validation";
-import type { Locale } from "@/lib/types";
+import type { Locale, Post } from "@/lib/types";
 
 export type SavePostResult =
   | { ok: true; id: string }
   | { ok: false; error: string };
 
 export type AdminActionResult = { ok: true } | { ok: false; error: string };
+
+type DbClient = Awaited<ReturnType<typeof createClient>>;
+
+interface SnapshotFields {
+  slug: string;
+  title_vi: string | null;
+  title_en: string | null;
+  excerpt_vi: string | null;
+  excerpt_en: string | null;
+  content_vi: string | null;
+  content_en: string | null;
+  cover_image_url: string | null;
+  tags: string[];
+  category_id: string | null;
+  visibility: string;
+  status: string;
+}
 
 function revalidatePublic(slug: string) {
   const locales: Locale[] = ["vi", "en"];
@@ -35,8 +52,53 @@ function mapDbError(code: string | undefined, message: string): string {
   return "Không lưu được. Thử lại nhé.";
 }
 
+async function insertRevision(
+  supabase: DbClient,
+  postId: string,
+  snapshot: SnapshotFields,
+  userId: string,
+) {
+  const { error } = await supabase.from("post_revisions").insert({
+    post_id: postId,
+    slug: snapshot.slug,
+    title_vi: snapshot.title_vi,
+    title_en: snapshot.title_en,
+    excerpt_vi: snapshot.excerpt_vi,
+    excerpt_en: snapshot.excerpt_en,
+    content_vi: snapshot.content_vi,
+    content_en: snapshot.content_en,
+    cover_image_url: snapshot.cover_image_url,
+    tags: snapshot.tags,
+    category_id: snapshot.category_id,
+    visibility: snapshot.visibility,
+    status: snapshot.status,
+    created_by: userId,
+  });
+
+  if (error) {
+    console.error("Failed to insert post revision:", error.message);
+  }
+}
+
+function snapshotFromPost(post: Post): SnapshotFields {
+  return {
+    slug: post.slug,
+    title_vi: post.title_vi,
+    title_en: post.title_en,
+    excerpt_vi: post.excerpt_vi,
+    excerpt_en: post.excerpt_en,
+    content_vi: post.content_vi,
+    content_en: post.content_en,
+    cover_image_url: post.cover_image_url,
+    tags: post.tags,
+    category_id: post.category_id,
+    visibility: post.visibility,
+    status: post.status,
+  };
+}
+
 export async function savePostAction(raw: unknown): Promise<SavePostResult> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const parsed = postInputSchema.safeParse(raw);
   if (!parsed.success) {
@@ -70,7 +132,7 @@ export async function savePostAction(raw: unknown): Promise<SavePostResult> {
     12,
   );
 
-  const fields = {
+  const fields: SnapshotFields = {
     slug,
     title_vi: titleVi || null,
     title_en: titleEn || null,
@@ -113,7 +175,10 @@ export async function savePostAction(raw: unknown): Promise<SavePostResult> {
       return { ok: false, error: mapDbError(error.code, error.message) };
     }
 
+    await insertRevision(supabase, input.id, fields, session.user.id);
+
     revalidatePublic(slug);
+    revalidatePath(`/admin/posts/${input.id}/edit`);
     return { ok: true, id: input.id };
   }
 
@@ -130,10 +195,14 @@ export async function savePostAction(raw: unknown): Promise<SavePostResult> {
     return { ok: false, error: mapDbError(error?.code, error?.message ?? "") };
   }
 
+  const newId = (inserted as { id: string }).id;
+  await insertRevision(supabase, newId, fields, session.user.id);
+
   revalidatePublic(slug);
-  return { ok: true, id: (inserted as { id: string }).id };
+  return { ok: true, id: newId };
 }
 
+/** Soft delete: move to trash. */
 export async function deletePostAction(
   id: string,
 ): Promise<AdminActionResult> {
@@ -147,6 +216,67 @@ export async function deletePostAction(
     .eq("id", id)
     .maybeSingle();
 
+  const { error } = await supabase
+    .from("posts")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) return { ok: false, error: error.message };
+
+  if (post) revalidatePublic((post as { slug: string }).slug);
+  revalidatePath("/admin/posts/trash");
+  return { ok: true };
+}
+
+export async function restorePostAction(
+  id: string,
+): Promise<AdminActionResult> {
+  await requireAdmin();
+
+  const supabase = await createClient();
+
+  const { data: post } = await supabase
+    .from("posts")
+    .select("slug")
+    .eq("id", id)
+    .maybeSingle();
+
+  const { error } = await supabase
+    .from("posts")
+    .update({ deleted_at: null })
+    .eq("id", id);
+
+  if (error) return { ok: false, error: error.message };
+
+  if (post) revalidatePublic((post as { slug: string }).slug);
+  revalidatePath("/admin/posts/trash");
+  return { ok: true };
+}
+
+/** Hard delete: only allowed from the trash. Also cleans R2 attachments. */
+export async function permanentDeletePostAction(
+  id: string,
+): Promise<AdminActionResult> {
+  await requireAdmin();
+
+  const supabase = await createClient();
+
+  const { data: post } = await supabase
+    .from("posts")
+    .select("slug, deleted_at")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!post) return { ok: false, error: "not_found" };
+
+  const row = post as { slug: string; deleted_at: string | null };
+  if (!row.deleted_at) {
+    return {
+      ok: false,
+      error: "Chỉ xoá vĩnh viễn bài đang ở trong thùng rác.",
+    };
+  }
+
   const { data: files } = await supabase
     .from("attachments")
     .select("storage_key")
@@ -155,16 +285,16 @@ export async function deletePostAction(
   const { error } = await supabase.from("posts").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
 
-  // Best-effort cleanup of R2 objects (DB rows cascade with the post).
   for (const file of (files as { storage_key: string }[] | null) ?? []) {
     try {
       await deleteR2Object(file.storage_key);
     } catch {
-      // Leftover objects are harmless and can be cleaned from R2.
+      // Leftover objects are harmless.
     }
   }
 
-  if (post) revalidatePublic((post as { slug: string }).slug);
+  revalidatePublic(row.slug);
+  revalidatePath("/admin/posts/trash");
   return { ok: true };
 }
 
@@ -172,7 +302,7 @@ export async function setPostStatusAction(
   id: string,
   status: "draft" | "published",
 ): Promise<AdminActionResult> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   if (status !== "draft" && status !== "published") {
     return { ok: false, error: "invalid" };
@@ -182,20 +312,13 @@ export async function setPostStatusAction(
 
   const { data: post } = await supabase
     .from("posts")
-    .select("slug, published_at, title_vi, title_en, content_vi, content_en")
+    .select("*")
     .eq("id", id)
     .maybeSingle();
 
   if (!post) return { ok: false, error: "not_found" };
 
-  const row = post as {
-    slug: string;
-    published_at: string | null;
-    title_vi: string | null;
-    title_en: string | null;
-    content_vi: string | null;
-    content_en: string | null;
-  };
+  const row = post as Post;
 
   const hasVi = Boolean(row.title_vi?.trim() && row.content_vi?.trim());
   const hasEn = Boolean(row.title_en?.trim() && row.content_en?.trim());
@@ -220,6 +343,79 @@ export async function setPostStatusAction(
 
   if (error) return { ok: false, error: error.message };
 
+  await insertRevision(
+    supabase,
+    id,
+    { ...snapshotFromPost(row), status },
+    session.user.id,
+  );
+
   revalidatePublic(row.slug);
+  return { ok: true };
+}
+
+export async function restoreRevisionAction(
+  postId: string,
+  revisionId: string,
+): Promise<AdminActionResult> {
+  const session = await requireAdmin();
+
+  if (
+    !/^[0-9a-f-]{36}$/i.test(postId) ||
+    !/^[0-9a-f-]{36}$/i.test(revisionId)
+  ) {
+    return { ok: false, error: "invalid" };
+  }
+
+  const supabase = await createClient();
+
+  const [{ data: revision }, { data: current }] = await Promise.all([
+    supabase
+      .from("post_revisions")
+      .select("*")
+      .eq("id", revisionId)
+      .eq("post_id", postId)
+      .maybeSingle(),
+    supabase.from("posts").select("*").eq("id", postId).maybeSingle(),
+  ]);
+
+  if (!revision || !current) {
+    return { ok: false, error: "not_found" };
+  }
+
+  const rev = revision as SnapshotFields;
+  const post = current as Post;
+
+  // Preserve the current state before overwriting it.
+  await insertRevision(supabase, postId, snapshotFromPost(post), session.user.id);
+
+  const { error } = await supabase
+    .from("posts")
+    .update({
+      slug: rev.slug,
+      title_vi: rev.title_vi,
+      title_en: rev.title_en,
+      excerpt_vi: rev.excerpt_vi,
+      excerpt_en: rev.excerpt_en,
+      content_vi: rev.content_vi,
+      content_en: rev.content_en,
+      cover_image_url: rev.cover_image_url,
+      tags: rev.tags,
+      category_id: rev.category_id,
+      visibility: rev.visibility,
+      status: rev.status,
+      published_at:
+        rev.status === "published"
+          ? (post.published_at ?? new Date().toISOString())
+          : null,
+    })
+    .eq("id", postId);
+
+  if (error) return { ok: false, error: mapDbError(error.code, error.message) };
+
+  revalidatePublic(post.slug);
+  revalidatePublic(rev.slug);
+  revalidatePath(`/admin/posts/${postId}/edit`);
+  revalidatePath(`/admin/posts/${postId}/revisions/${revisionId}`);
   return { ok: true };
 }

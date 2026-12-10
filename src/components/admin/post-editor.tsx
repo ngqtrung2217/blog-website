@@ -10,6 +10,7 @@ import type {
   Attachment,
   CategoryOption,
   Post,
+  PostRevision,
   Visibility,
 } from "@/lib/types";
 import { slugify } from "@/lib/utils/slugify";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils/cn";
 import { AttachmentManager } from "./attachment-manager";
 import { ImageUploadButton } from "./image-upload";
 import { MarkdownEditor } from "./markdown-editor";
+import { RevisionList } from "./revision-list";
 
 type EditorLocale = "vi" | "en";
 
@@ -43,11 +45,13 @@ export function PostEditor({
   post,
   categories = [],
   attachments = [],
+  revisions = [],
   r2Configured = false,
 }: {
   post?: Post;
   categories?: CategoryOption[];
   attachments?: Attachment[];
+  revisions?: PostRevision[];
   r2Configured?: boolean;
 }) {
   const router = useRouter();
@@ -417,6 +421,19 @@ export function PostEditor({
             <p className="mt-1.5 text-[11px] text-muted">
               Phân cách bằng dấu phẩy. Tối đa 12 thẻ.
             </p>
+          </section>
+
+          <section className="rounded-xl border border-border bg-card p-4">
+            <h2 className="text-xs font-semibold">Lịch sử chỉnh sửa</h2>
+            <div className="mt-2">
+              {post?.id ? (
+                <RevisionList postId={post.id} revisions={revisions} />
+              ) : (
+                <p className="text-[11px] leading-relaxed text-muted">
+                  Lưu bài lần đầu để bắt đầu lịch sử.
+                </p>
+              )}
+            </div>
           </section>
 
           <section className="rounded-xl border border-border bg-card p-4">

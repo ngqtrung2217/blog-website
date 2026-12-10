@@ -1,5 +1,6 @@
-import { FilePlus2, Search } from "lucide-react";
+import { FilePlus2, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { BackupButton } from "@/components/admin/backup-button";
 import { PostRowActions } from "@/components/admin/post-row-actions";
 import { requireAdmin } from "@/lib/auth";
 import { getAdminPosts } from "@/lib/queries/posts";
@@ -56,6 +57,14 @@ export default async function AdminPostsPage({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <BackupButton />
+          <Link
+            href="/admin/posts/trash"
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-3.5 py-2 text-sm text-muted transition-colors hover:border-accent/40 hover:text-foreground"
+          >
+            <Trash2 className="size-4" aria-hidden />
+            Thùng rác
+          </Link>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a
             href="/api/admin/export"
