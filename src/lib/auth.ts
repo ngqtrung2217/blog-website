@@ -1,7 +1,9 @@
 import "server-only";
 import type { User } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { hasSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 
@@ -19,6 +21,17 @@ export interface SessionInfo {
  * never trust getSession() on the server.
  */
 export const getSession = cache(async (): Promise<SessionInfo | null> => {
+  const cookieStore = await cookies();
+
+  // Anonymous visitors: no session cookie → skip Supabase Auth round-trips.
+  if (
+    !hasSupabaseAuthCookie(
+      cookieStore.getAll().map((cookie) => cookie.name),
+    )
+  ) {
+    return null;
+  }
+
   const supabase = await createClient();
 
   const {

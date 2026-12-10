@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
+import { hasSupabaseAuthCookie } from "@/lib/supabase/auth-cookies";
 
 /**
  * Next.js 16 Proxy (formerly middleware).
@@ -84,7 +85,11 @@ export async function proxy(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-  if (supabaseUrl && supabaseKey) {
+  if (
+    supabaseUrl &&
+    supabaseKey &&
+    hasSupabaseAuthCookie(request.cookies.getAll().map((cookie) => cookie.name))
+  ) {
     const supabase = createServerClient(supabaseUrl, supabaseKey, {
       cookies: {
         getAll() {
