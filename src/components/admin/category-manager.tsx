@@ -140,8 +140,7 @@ export function CategoryManager({ categories }: { categories: CategoryNode[] }) 
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Danh mục</h1>
           <p className="mt-1 text-sm text-muted">
-            Cây danh mục lồng nhau như thư mục. Mỗi bài thuộc tối đa một danh
-            mục.
+            Cây danh mục lồng nhau. Mỗi bài thuộc tối đa một mục.
           </p>
         </div>
         <button

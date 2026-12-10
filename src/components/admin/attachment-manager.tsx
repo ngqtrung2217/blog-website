@@ -187,7 +187,7 @@ export function AttachmentManager({
 
       {!r2Configured && (
         <p className="mt-1.5 text-[11px] text-amber-700">
-          Chưa cấu hình R2 — thêm R2_* vào .env.local.
+          Chưa cấu hình R2. Thêm R2_* vào .env.local.
         </p>
       )}
 

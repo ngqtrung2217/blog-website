@@ -27,12 +27,12 @@ export async function GET(
   const feed = new Feed({
     title:
       locale === "vi"
-        ? `${siteConfig.name} — Bài viết`
-        : `${siteConfig.name} — Posts`,
+        ? `${siteConfig.name} · Bài viết`
+        : `${siteConfig.name} · Posts`,
     description:
       locale === "vi"
-        ? "Ghi chú về kỹ thuật phần mềm và bảo mật."
-        : "Notes on software engineering and security.",
+        ? "Note linh tinh về code, server và bảo mật."
+        : "Notes on code, servers, and security.",
     id: `${base}/${locale}`,
     link: `${base}/${locale}`,
     language: locale,

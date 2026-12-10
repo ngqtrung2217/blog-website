@@ -60,7 +60,7 @@ export default async function AdminDashboardPage({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Tổng quan</h1>
           <p className="mt-1 text-sm text-muted">
-            Tình hình blog và những việc đang chờ xử lý.
+            Blog đang thế nào và có gì cần xử lý.
           </p>
         </div>
         <Link
@@ -207,7 +207,7 @@ export default async function AdminDashboardPage({
           <div className="mt-2">
             {pendingComments.length === 0 ? (
               <p className="py-6 text-sm text-muted">
-                Không có comment nào đang chờ duyệt. Sạch sẽ!
+                Không có comment nào đang chờ duyệt.
               </p>
             ) : (
               pendingComments.map((comment) => (

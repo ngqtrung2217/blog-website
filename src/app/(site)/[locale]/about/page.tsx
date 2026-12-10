@@ -98,25 +98,9 @@ export default async function AboutPage({
               {t("thisBlog")}
             </h2>
             <p className="mt-2 font-mono text-sm">{t("stack")}</p>
-
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {[
-                ["Content", "Postgres · Supabase"],
-                ["Auth", "GitHub OAuth · RLS"],
-                ["Comments", "GitHub + anonymous moderation"],
-                ["Deploy", "Vercel"],
-              ].map(([label, value]) => (
-                <div
-                  key={label}
-                  className="rounded-xl border border-border px-4 py-3"
-                >
-                  <p className="font-mono text-[10px] uppercase tracking-wide text-muted">
-                    {label}
-                  </p>
-                  <p className="mt-1 text-sm">{value}</p>
-                </div>
-              ))}
-            </div>
+            <p className="mt-4 max-w-prose text-sm leading-relaxed text-muted">
+              {t("stackNote")}
+            </p>
           </section>
         </div>
       </div>

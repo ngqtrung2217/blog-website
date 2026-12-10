@@ -38,8 +38,7 @@ export default async function AdminCommentsPage({
       <header>
         <h1 className="text-2xl font-bold tracking-tight">Bình luận</h1>
         <p className="mt-1 text-sm text-muted">
-          Duyệt, đánh dấu spam hoặc trả lời — reply của admin có badge “Tác
-          giả”.
+          Duyệt, đánh dấu spam hoặc trả lời. Reply của bạn có badge “Chủ blog”.
         </p>
       </header>
 
@@ -84,7 +83,7 @@ export default async function AdminCommentsPage({
                   </span>
                   {comment.is_author && (
                     <span className="rounded-full border border-accent/40 bg-accent-soft px-2 py-0.5 font-mono text-[10px] uppercase text-accent">
-                      Tác giả
+                      Chủ blog
                     </span>
                   )}
                   {comment.email && (

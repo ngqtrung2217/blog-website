@@ -189,7 +189,7 @@ export function PostEditor({
           <p className="mt-1 text-sm text-muted">
             {post
               ? `/${post.slug}`
-              : "Soạn nội dung song ngữ, lưu nháp hoặc đăng ngay."}
+              : "Viết, lưu nháp hoặc đăng."}
           </p>
         </div>
 
@@ -263,7 +263,7 @@ export function PostEditor({
 
           <label className="block">
             <span className={labelClass}>
-              Mô tả ngắn ({isVi ? "VI" : "EN"}) — dùng cho card, SEO, RSS
+              Mô tả ngắn ({isVi ? "VI" : "EN"}), dùng cho card, SEO, RSS
             </span>
             <textarea
               value={excerpt}
@@ -453,7 +453,7 @@ export function PostEditor({
               </p>
             )}
             <p className="mt-2 text-[11px] leading-relaxed text-muted">
-              File lưu trên Cloudflare R2 (private) — chỉ admin tải được.
+              File lưu trên Cloudflare R2 (private). Chỉ admin tải được.
             </p>
           </section>
 
@@ -485,7 +485,7 @@ export function PostEditor({
               </div>
             ) : (
               <p className="mt-2 text-[11px] text-muted">
-                Chưa có ảnh — card sẽ dùng gradient theo tag.
+                Chưa có ảnh. Card sẽ dùng gradient theo tag.
               </p>
             )}
 

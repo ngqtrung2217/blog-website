@@ -50,7 +50,7 @@ export function AdminCommentReply({
           disabled={busy || !body.trim()}
           className="rounded-md border border-border px-2.5 py-1 text-[11px] text-muted transition-colors hover:border-accent/40 hover:text-foreground disabled:opacity-50"
         >
-          {busy ? "Đang gửi..." : "Gửi trả lời (badge Tác giả)"}
+          {busy ? "Đang gửi..." : "Gửi trả lời (badge Chủ blog)"}
         </button>
         {error && <span className="text-[11px] text-red-600">Lỗi</span>}
       </div>
